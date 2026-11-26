@@ -2702,6 +2702,18 @@ function beltBand(ceinture){
   return '<div style="position:absolute;left:0;right:50%;bottom:0;height:9px;background:' + found[0] + ';box-shadow:inset 0 1px 0 rgba(0,0,0,.15)"></div>'
        + '<div style="position:absolute;left:50%;right:0;bottom:0;height:9px;background:' + found[1] + ';box-shadow:inset 0 1px 0 rgba(0,0,0,.15)"></div>';
 }
+// Compétiteur si : catégorie compét. renseignée, note interne « Compétition … OUI »,
+// ou médaille Compétiteur débloquée — aucune ressaisie nécessaire.
+function estCompetiteur(fields, meds){
+  try{
+    if (Array.isArray(meds) && meds.indexOf('competiteur') > -1) return true;
+    if (!fields) return false;
+    if (String(fields['categorie'] || '').trim()) return true;
+    var ni = String(fields['notes-internes'] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /competition[^a-z0-9]{0,25}(souhaitee[^a-z0-9]{0,6})?oui/.test(ni);
+  }catch(e){ return false; }
+}
+
 var _appelValides = [];
 function appelDrawGrid(){
   try{ _appelValides = seancesValidees(curGroup); }catch(e){ _appelValides = []; }
@@ -2743,6 +2755,11 @@ function appelDrawGrid(){
         _dossier = '<div title="' + _ti + '" style="position:absolute;top:7px;left:7px;width:24px;height:24px;border-radius:50%;background:#E8900C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:' + (_mq === '🩺' ? '12px' : '14px') + ';font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.35)">' + _mq + '</div>';
       }
     }
+    // Macaron 🏆 : élève compétiteur
+    var _compet = '';
+    if (estCompetiteur(_f, _d && _d.data && _d.data.medailles)){
+      _compet = '<div title="Compétiteur" style="position:absolute;top:' + (_dossier ? '38px' : '7px') + ';left:7px;width:24px;height:24px;border-radius:50%;background:#6A3FB5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.35)">🏆</div>';
+    }
     // Zone photo au format portrait (photo d'identité ~3/4) : le visage entre en entier
     var avatar = photo
       ? '<img src="'+photo+'" style="width:100%;height:190px;object-fit:cover;object-position:center 15%;display:block;background:#E4E4E4">'
@@ -2754,6 +2771,7 @@ function appelDrawGrid(){
     chip.innerHTML = avatar
       + '<div style="position:absolute;top:7px;right:7px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;'+(on?'background:#1A9E30;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)':'background:rgba(255,255,255,.85);color:#AAA;border:1.5px solid #CCC')+'">'+(on?'✓':'')+'</div>'
       + _dossier
+      + _compet
       + '<div style="padding:7px 9px 8px;text-align:center;width:100%;box-sizing:border-box">'
       +   '<div style="font-weight:900;font-size:15px;color:'+(on?'#136B22':'#333')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+_pn+'</div>'
       +   '<div style="font-size:11.5px;color:#888;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+_nm+'</div>'
@@ -4380,8 +4398,12 @@ function renderSlist(){
     const nbCar=(typeof isViewer==='function'&&isViewer())?0:_carnetNonLus(s.id);
     const carBadge=nbCar?`<span title="${nbCar} message(s) non lu(s) dans le carnet de correspondance" style="font-size:10px;background:#E8900C;color:#fff;font-weight:800;border-radius:9px;padding:2px 7px;margin-left:6px;white-space:nowrap">📩 ${nbCar}</span>`:'';
     const modBadge=((typeof isViewer==='function'&&isViewer())?null:_modifDemande(s.id))?`<span title="Demande de correction des informations en attente" style="font-size:10px;background:#D32F2F;color:#fff;font-weight:800;border-radius:9px;padding:2px 7px;margin-left:6px;white-space:nowrap">✏️</span>`:'';
-    let _serieAbs=0;
-    try{ const _pp=JSON.parse(localStorage.getItem(KS(s.id))||'{}'); _serieAbs=serieAbsences(_pp.att||[], seancesValidees(curGroup)); }catch(e){}
+    let _serieAbs=0, compBadge='';
+    try{
+      const _pp=JSON.parse(localStorage.getItem(KS(s.id))||'{}');
+      _serieAbs=serieAbsences(_pp.att||[], seancesValidees(curGroup));
+      if (estCompetiteur(_pp.fields||{}, _pp.medailles)) compBadge='<span title="Compétiteur" style="font-size:10px;background:#6A3FB5;color:#fff;font-weight:800;border-radius:9px;padding:2px 7px;margin-left:6px;white-space:nowrap">🏆</span>';
+    }catch(e){}
     const decroStyle=_serieAbs>=10
       ? ' style="box-shadow:inset 0 0 0 2.5px #C62828;background:#FDECEA" title="Décroché : '+_serieAbs+' absences consécutives"'
       : (_serieAbs>=5 ? ' style="box-shadow:inset 0 0 0 2.5px #E8900C;background:#FFF3E0" title="Décrochage possible : '+_serieAbs+' absences consécutives"' : '');
@@ -4393,7 +4415,7 @@ function renderSlist(){
       ${dragEnabled?'<span class="drag-handle" title="Maintenir pour déplacer">⠿</span>':'<span class="drag-handle" style="opacity:.25" title="Tri actif : repassez en ordre manuel pour déplacer">⠿</span>'}
       ${thumb}
       <div class="sinfo">
-        <div class="sname">${full}${ic?' <span style="color:var(--gold);font-size:10px">● actif</span>':''}${pctBadge}${carBadge}${modBadge}</div>
+        <div class="sname">${full}${ic?' <span style="color:var(--gold);font-size:10px">● actif</span>':''}${pctBadge}${carBadge}${modBadge}${compBadge}</div>
         <div class="ssub">${beltChip(s.ceinture)}${s.ceinture||'Ceinture non renseignée'}</div>
         ${s.accessCode?`<div class="scode" style="font-size:10px;color:#1f5fa8;margin-top:2px">🔑 Code : <b>${s.accessCode}</b> <button class="copy-code" data-code="${s.accessCode}" style="background:none;border:1px solid #1f5fa8;color:#1f5fa8;border-radius:3px;font-size:9px;padding:0 5px;cursor:pointer;margin-left:4px">copier</button></div>`:''}
       </div>
