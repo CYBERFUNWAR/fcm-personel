@@ -854,6 +854,7 @@ else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; 
 
 <!-- PANEL 1 : IDENTITÉ -->
 <div class="panel active" id="panel-0">
+<div id="annonces-fam" style="display:none;margin-bottom:14px"></div>
 <div id="modif-banner" style="display:none"></div>
 <div id="modif-demande-wrap" style="display:none;margin-bottom:14px"><button onclick="openDemandeModif()" style="width:100%;border:1.5px dashed var(--gold,#C9A84C);background:#FBF7EC;color:#7B0000;border-radius:10px;padding:12px;font-weight:800;font-size:13px;cursor:pointer">✏️ Demander une correction des informations</button></div>
   <style>@media print{ #alerte-decrochage{ display:none !important } }</style>
@@ -1097,6 +1098,9 @@ else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; 
     <button class="btn bgh admin-only" onclick="openJournal()" title="Journal des séances validées : dates, signatures, présents, notes, décrochages">📖 Journal</button>
     <button class="btn bgh admin-only" onclick="openPreins()" style="position:relative" title="Demandes de pré-inscription envoyées en ligne par les familles">📥 Pré-inscriptions<span id="preins-badge" style="display:none;position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#D32F2F;color:#fff;font-size:11.5px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.35);line-height:1">0</span></button>
 <button class="btn bgh admin-only" onclick="openBackup()" title="Exporter ou restaurer toutes les fiches du groupe en un fichier (archivage)">🗄 Archive groupe</button>
+    <button class="btn bgh admin-only" onclick="openPaiements()" title="Journal des paiements : encaissements par élève (chèque/espèces), historique et totaux">💶 Paiements</button>
+    <button class="btn bgh admin-only" onclick="openRelances()" title="Dossiers incomplets : relancer les familles pour la cotisation ou le certificat médical">📨 Relances</button>
+    <button class="btn bgh admin-only" onclick="openAnnonces()" title="Publier des annonces visibles par les familles sur leur espace de suivi">📣 Annonces</button>
     <button class="btn bgh" id="btn-contacts" onclick="openContacts()" style="display:none">📇 Contacts</button>
     <input type="file" id="imp" accept=".json" style="display:none" onchange="loadJSONFile(event)">
   </div>
@@ -2343,16 +2347,22 @@ function collect(){
   document.querySelectorAll('#comp-body tr').forEach(tr=>{comp.push(Array.from(tr.querySelectorAll('input')).map(i=>i.value));});
   const out={fields,att:[...att],tech:{...tech},phys:{...phys},gres:{...gres},comp,carnet:carnet.slice(),medailles:medailles.slice()};
   if(_curAccessCode) out.accessCode=_curAccessCode; // conserver le code de consultation
+  if(_curPaiements.length) out.paiements=_curPaiements.slice(); // journal des paiements (admin)
+  if(_curRelance) out.relance=_curRelance;
   return out;
 }
 
 var carnet=[];
+var _curPaiements=[]; // journal des paiements de la fiche ouverte (préservé à la sauvegarde)
+var _curRelance=null;
 function apply(data){
   att=new Array(getAttCount()).fill(0);tech={};phys={};gres={};
   carnet = Array.isArray(data.carnet) ? data.carnet.slice() : [];
   renderCarnet();
   medailles = (Array.isArray(data.medailles) ? data.medailles.slice() : []).map(function(id){ return id === 'sage' ? 'ninja' : id; });
   _curAccessCode = data.accessCode || ''; // mémoriser le code de la fiche
+  _curPaiements = Array.isArray(data.paiements) ? data.paiements.slice() : [];
+  _curRelance = data.relance || null;
   if(data.fields){
     // Initialiser les champs manquants avec '' (compatibilité anciens élèves)
     SIDS.forEach(id=>{
@@ -3125,6 +3135,414 @@ function _genCodeFamille(){
   var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', used = _codesExistants(), c;
   do { c = ''; for (var i = 0; i < 4; i++) c += A.charAt(Math.floor(Math.random() * A.length)); } while (used[c]);
   return c;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  💶 JOURNAL DES PAIEMENTS · 📨 RELANCES · 📣 ANNONCES
+//  Outils réservés à l'administrateur (les modérateurs gardent
+//  un accès simplifié : appel, fiches, médailles).
+// ══════════════════════════════════════════════════════════════
+var PAY_GROUPES = ['enfants','ados','adultes','aerokick'];
+
+function _frDate(ts){ try{ return new Date(ts).toLocaleDateString('fr-FR'); }catch(e){ return ''; } }
+function _eur(n){ var v = Math.round((+n || 0) * 100) / 100; return (v % 1 === 0 ? String(v) : v.toFixed(2).replace('.', ',')); }
+
+// Charger toutes les fiches des groupes cotisants (une lecture par groupe)
+function _payChargerTout(cb){
+  var jobs = PAY_GROUPES.map(function(gid){
+    return db.collection(GROUPS[gid].col).get().then(function(snap){
+      var items = [];
+      snap.forEach(function(doc){
+        var d = doc.data() || {};
+        var base = {};
+        try{ base = JSON.parse(d.payload || '{}'); }catch(e){}
+        var f = base.fields || {};
+        items.push({
+          id: doc.id, gid: gid,
+          nom: f.nom || (d.meta && d.meta.nom) || '',
+          prenom: f.prenom || (d.meta && d.meta.prenom) || '',
+          email: String(f.email || '').trim(),
+          okPay: f['adh-statut'] === 'paye',
+          okCert: f['adh-certif'] === 'ok',
+          paiements: Array.isArray(base.paiements) ? base.paiements : [],
+          relance: base.relance || null
+        });
+      });
+      items.sort(function(a,b){ return (a.nom + ' ' + a.prenom).localeCompare(b.nom + ' ' + b.prenom, 'fr', { sensitivity:'base' }); });
+      return { gid: gid, items: items };
+    });
+  });
+  Promise.all(jobs).then(cb).catch(function(e){ toast('❌ Chargement impossible : ' + ((e && e.code) || e)); });
+}
+
+// Modifier le payload d'un élève (fiche courante ou non) : lecture → modif → écriture + miroir local
+function _payMajEleve(gid, id, modifier){
+  var ref = db.collection(GROUPS[gid].col).doc(id);
+  return ref.get().then(function(snap){
+    if (!snap.exists) throw new Error('fiche introuvable');
+    var d = snap.data() || {};
+    var base = {};
+    try{ base = JSON.parse(d.payload || '{}'); }catch(e){}
+    modifier(base);
+    try{ localStorage.setItem(KS(id), JSON.stringify(base)); }catch(e){}
+    // Fiche actuellement ouverte : synchroniser l'état en mémoire pour qu'une
+    // sauvegarde ultérieure de la fiche n'écrase pas le journal des paiements.
+    if (id === curId){
+      _curPaiements = Array.isArray(base.paiements) ? base.paiements.slice() : [];
+      _curRelance = base.relance || null;
+      var st = document.getElementById('adh-statut');
+      if (st && base.fields && base.fields['adh-statut'] !== undefined){
+        st.value = base.fields['adh-statut'];
+        try{ updateAdhBadge(); }catch(e){}
+      }
+    }
+    return ref.update({ payload: JSON.stringify(base) });
+  });
+}
+
+// ── 💶 Journal des paiements ──────────────────────────────────
+function openPaiements(){
+  if (typeof isAdmin === 'function' && !isAdmin()){ toast('🔒 Réservé à l\'administrateur.'); return; }
+  if (!db){ toast('⚠️ Connexion Firebase requise.'); return; }
+  var ov = document.createElement('div');
+  ov.id = 'pay-ov';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px';
+  ov.innerHTML = '<div style="background:#FFFDF8;border-radius:16px;max-width:720px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 26px 80px rgba(0,0,0,.6)">'
+    + '<div style="background:var(--red,#7B0000);color:#fff;padding:13px 18px;font-weight:900;font-size:16px;display:flex;justify-content:space-between;align-items:center">💶 Journal des paiements'
+    + '<button onclick="closePaiements()" style="border:none;background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px">Fermer ✕</button></div>'
+    + '<div id="pay-list" style="overflow-y:auto;padding:14px 16px;flex:1"><div style="color:#888;font-size:13px;padding:20px;text-align:center">⏳ Chargement…</div></div>'
+    + '</div>';
+  ov.addEventListener('click', function(e){ if (e.target === ov) closePaiements(); });
+  document.body.appendChild(ov);
+  chargerTarifs(function(){ _payChargerTout(_payRender); });
+}
+function closePaiements(){ var o = document.getElementById('pay-ov'); if (o) o.remove(); }
+
+function _payRender(res){
+  var box = document.getElementById('pay-list');
+  if (!box) return;
+  window._payData = res;
+  var html = '';
+  res.forEach(function(grp){
+    if (!grp.items.length) return;
+    var paye = grp.items.filter(function(s){ return s.okPay; }).length;
+    var total = 0;
+    grp.items.forEach(function(s){ s.paiements.forEach(function(p){ total += (+p.m || 0); }); });
+    html += '<div style="margin:14px 0 7px;padding-bottom:5px;border-bottom:2px solid var(--gold,#C9A84C);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">'
+      + '<span style="font-weight:900;font-size:14px;color:#7B0000">' + esc(PREINS_GROUPES[grp.gid] || GROUPS[grp.gid].label) + '</span>'
+      + '<span style="font-size:11.5px;color:#555;font-weight:700">' + paye + '/' + grp.items.length + ' payés · ' + _eur(total) + ' € encaissés</span></div>';
+    grp.items.forEach(function(s){
+      var tot = 0; s.paiements.forEach(function(p){ tot += (+p.m || 0); });
+      var badge = s.okPay
+        ? '<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#1A7E2E;color:#fff;font-size:11px;font-weight:900;flex-shrink:0">✓</span>'
+        : '<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#E8900C;color:#fff;font-size:12px;font-weight:900;flex-shrink:0">€</span>';
+      html += '<div style="border:1.5px solid #EFE8D8;border-radius:10px;margin:5px 0;background:#fff">'
+        + '<div onclick="payToggle(\'' + s.gid + '\',\'' + s.id + '\')" style="display:flex;align-items:center;gap:9px;padding:9px 11px;cursor:pointer">'
+        +   badge
+        +   '<span style="flex:1;font-weight:800;font-size:13px">' + esc(s.nom.toUpperCase()) + ' ' + esc(s.prenom) + '</span>'
+        +   '<span style="font-size:11.5px;color:' + (tot > 0 ? '#1A7E2E' : '#999') + ';font-weight:800">' + (tot > 0 ? _eur(tot) + ' €' : '—') + '</span>'
+        +   '<span style="font-size:11px;color:#999">' + (s.paiements.length ? s.paiements.length + ' règlt' + (s.paiements.length > 1 ? 's' : '') : '') + '</span>'
+        +   '<span style="color:#C9A84C;font-size:12px">▾</span>'
+        + '</div>'
+        + '<div id="pay-det-' + s.id + '" style="display:none;border-top:1px dashed #EFE8D8;padding:9px 11px;background:#FFFEF9"></div>'
+        + '</div>';
+    });
+  });
+  box.innerHTML = html || '<div style="color:#888;font-size:13px;padding:20px;text-align:center">Aucune fiche élève.</div>';
+}
+
+function _payFind(gid, id){
+  var out = null;
+  (window._payData || []).forEach(function(g){ if (g.gid === gid) g.items.forEach(function(s){ if (s.id === id) out = s; }); });
+  return out;
+}
+
+function payToggle(gid, id){
+  var det = document.getElementById('pay-det-' + id);
+  if (!det) return;
+  if (det.style.display !== 'none'){ det.style.display = 'none'; return; }
+  _payDetRender(gid, id);
+  det.style.display = '';
+}
+
+function _payDetRender(gid, id){
+  var det = document.getElementById('pay-det-' + id);
+  var s = _payFind(gid, id);
+  if (!det || !s) return;
+  var h = '';
+  if (s.paiements.length){
+    s.paiements.forEach(function(p, i){
+      h += '<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0">'
+        + '<span style="color:#555;min-width:72px">' + esc(p.d || '') + '</span>'
+        + '<span style="font-weight:800;min-width:60px">' + _eur(p.m) + ' €</span>'
+        + '<span>' + (p.mode === 'especes' ? '💵 Espèces' : '🧾 Chèque') + '</span>'
+        + '<span style="flex:1;color:#777;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.note || '') + '</span>'
+        + '<button onclick="paySuppr(\'' + gid + '\',\'' + id + '\',' + i + ')" title="Supprimer ce règlement" style="border:none;background:none;color:#C62828;cursor:pointer;font-size:13px;padding:2px 5px">✕</button>'
+        + '</div>';
+    });
+  } else {
+    h += '<div style="font-size:12px;color:#999;padding:2px 0 6px">Aucun règlement enregistré.</div>';
+  }
+  var tarif = (typeof _tarifs === 'object' && _tarifs && _tarifs[gid] !== undefined) ? _tarifs[gid] : '';
+  var auj = new Date(); var iso = auj.getFullYear() + '-' + String(auj.getMonth() + 1).padStart(2, '0') + '-' + String(auj.getDate()).padStart(2, '0');
+  h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #EFE8D8">'
+    + '<input id="pay-d-' + id + '" type="date" value="' + iso + '" style="border:1.5px solid #CCC;border-radius:7px;padding:6px;font-size:12px">'
+    + '<input id="pay-m-' + id + '" type="number" min="0" step="0.01" value="' + tarif + '" placeholder="Montant" style="width:84px;border:1.5px solid #CCC;border-radius:7px;padding:6px;font-size:12px;text-align:right"> €'
+    + '<select id="pay-mode-' + id + '" style="border:1.5px solid #CCC;border-radius:7px;padding:6px;font-size:12px"><option value="cheque">🧾 Chèque</option><option value="especes">💵 Espèces</option></select>'
+    + '<input id="pay-n-' + id + '" type="text" placeholder="Note (n° chèque, 2e versement…)" style="flex:1;min-width:130px;border:1.5px solid #CCC;border-radius:7px;padding:6px;font-size:12px">'
+    + '</div>'
+    + '<div style="display:flex;align-items:center;gap:10px;margin-top:7px;flex-wrap:wrap">'
+    + '<label style="font-size:11.5px;color:#555;display:flex;align-items:center;gap:5px;cursor:pointer"><input id="pay-solde-' + id + '" type="checkbox" ' + (s.okPay ? '' : 'checked') + '> cotisation soldée (dossier ✓)</label>'
+    + '<button onclick="payAjouter(\'' + gid + '\',\'' + id + '\')" style="border:none;background:#1A7E2E;color:#fff;border-radius:8px;padding:7px 14px;font-weight:800;font-size:12px;cursor:pointer">➕ Enregistrer le règlement</button>'
+    + '</div>';
+  det.innerHTML = h;
+}
+
+function payAjouter(gid, id){
+  var m = parseFloat((document.getElementById('pay-m-' + id) || {}).value);
+  if (isNaN(m) || m <= 0){ toast('💶 Indiquez un montant valide.'); return; }
+  var dIso = (document.getElementById('pay-d-' + id) || {}).value || '';
+  var dFr = dIso ? dIso.split('-').reverse().join('/') : _frDate(Date.now());
+  var p = {
+    d: dFr, m: m,
+    mode: (document.getElementById('pay-mode-' + id) || {}).value === 'especes' ? 'especes' : 'cheque',
+    note: String((document.getElementById('pay-n-' + id) || {}).value || '').trim()
+  };
+  var solder = !!(document.getElementById('pay-solde-' + id) || {}).checked;
+  _payMajEleve(gid, id, function(base){
+    if (!Array.isArray(base.paiements)) base.paiements = [];
+    base.paiements.push(p);
+    if (solder){ if (!base.fields) base.fields = {}; base.fields['adh-statut'] = 'paye'; }
+  }).then(function(){
+    var s = _payFind(gid, id);
+    if (s){ s.paiements.push(p); if (solder) s.okPay = true; }
+    _payRender(window._payData);
+    var det = document.getElementById('pay-det-' + id);
+    if (det){ _payDetRender(gid, id); det.style.display = ''; }
+    toast('💶 Règlement enregistré' + (solder ? ' — cotisation soldée ✓' : '') + '.');
+  }).catch(function(e){ toast('❌ ' + ((e && e.code) || e)); });
+}
+
+function paySuppr(gid, id, idx){
+  if (!confirm('Supprimer ce règlement du journal ?')) return;
+  _payMajEleve(gid, id, function(base){
+    if (Array.isArray(base.paiements)) base.paiements.splice(idx, 1);
+  }).then(function(){
+    var s = _payFind(gid, id);
+    if (s) s.paiements.splice(idx, 1);
+    _payRender(window._payData);
+    var det = document.getElementById('pay-det-' + id);
+    if (det){ _payDetRender(gid, id); det.style.display = ''; }
+    toast('🗑 Règlement supprimé.');
+  }).catch(function(e){ toast('❌ ' + ((e && e.code) || e)); });
+}
+
+// ── 📨 Relances cotisation / certificat ───────────────────────
+function openRelances(){
+  if (typeof isAdmin === 'function' && !isAdmin()){ toast('🔒 Réservé à l\'administrateur.'); return; }
+  if (!db){ toast('⚠️ Connexion Firebase requise.'); return; }
+  var ov = document.createElement('div');
+  ov.id = 'rel-ov';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px';
+  ov.innerHTML = '<div style="background:#FFFDF8;border-radius:16px;max-width:720px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 26px 80px rgba(0,0,0,.6)">'
+    + '<div style="background:var(--red,#7B0000);color:#fff;padding:13px 18px;font-weight:900;font-size:16px;display:flex;justify-content:space-between;align-items:center">📨 Relances — dossiers incomplets'
+    + '<button onclick="closeRelances()" style="border:none;background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px">Fermer ✕</button></div>'
+    + '<div id="rel-list" style="overflow-y:auto;padding:14px 16px;flex:1"><div style="color:#888;font-size:13px;padding:20px;text-align:center">⏳ Chargement…</div></div>'
+    + '</div>';
+  ov.addEventListener('click', function(e){ if (e.target === ov) closeRelances(); });
+  document.body.appendChild(ov);
+  chargerTarifs(function(){ _payChargerTout(_relRender); });
+}
+function closeRelances(){ var o = document.getElementById('rel-ov'); if (o) o.remove(); }
+
+function _relRender(res){
+  var box = document.getElementById('rel-list');
+  if (!box) return;
+  window._payData = res;
+  var html = '', nb = 0;
+  res.forEach(function(grp){
+    var manq = grp.items.filter(function(s){ return !s.okPay || !s.okCert; });
+    if (!manq.length) return;
+    nb += manq.length;
+    html += '<div style="margin:14px 0 7px;padding-bottom:5px;border-bottom:2px solid var(--gold,#C9A84C);font-weight:900;font-size:14px;color:#7B0000">'
+      + esc(PREINS_GROUPES[grp.gid] || GROUPS[grp.gid].label) + ' <span style="font-size:11.5px;color:#555;font-weight:700">· ' + manq.length + ' dossier' + (manq.length > 1 ? 's' : '') + ' incomplet' + (manq.length > 1 ? 's' : '') + '</span></div>';
+    manq.forEach(function(s){
+      var tags = '';
+      if (!s.okPay) tags += '<span style="background:#FFF3E0;color:#B34700;border:1px solid #E8900C;border-radius:6px;padding:2px 7px;font-size:10.5px;font-weight:800">💶 cotisation</span> ';
+      if (!s.okCert) tags += '<span style="background:#FDECEA;color:#C62828;border:1px solid #C62828;border-radius:6px;padding:2px 7px;font-size:10.5px;font-weight:800">🩺 certificat</span>';
+      var rel = s.relance ? '<span style="font-size:10.5px;color:#1A7E2E;font-weight:700">relancé le ' + esc(_frDate(s.relance.d)) + '</span>' : '';
+      var mailBtn = s.email
+        ? '<button onclick="relEnvoyer(\'' + s.gid + '\',\'' + s.id + '\')" style="border:none;background:#1A5FB4;color:#fff;border-radius:7px;padding:6px 11px;font-weight:800;font-size:11.5px;cursor:pointer">✉️ Mail</button>'
+        : '<span style="font-size:10.5px;color:#999;font-style:italic">sans e-mail</span>';
+      html += '<div style="border:1.5px solid #EFE8D8;border-radius:10px;margin:5px 0;background:#fff;padding:9px 11px">'
+        + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+        +   '<span style="flex:1;min-width:140px;font-weight:800;font-size:13px">' + esc(s.nom.toUpperCase()) + ' ' + esc(s.prenom) + '</span>'
+        +   mailBtn
+        +   '<button onclick="relCopier(\'' + s.gid + '\',\'' + s.id + '\')" title="Copier le message de relance (SMS, WhatsApp…)" style="border:1.5px solid var(--gold,#C9A84C);background:#fff;color:#7B0000;border-radius:7px;padding:5px 10px;font-weight:800;font-size:11.5px;cursor:pointer">📋 Copier</button>'
+        + '</div>'
+        + '<div style="display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap">' + tags
+        +   (s.email ? '<span style="font-size:10.5px;color:#777">' + esc(s.email) + '</span>' : '')
+        +   '<span style="flex:1"></span>' + rel
+        + '</div>'
+        + '</div>';
+    });
+  });
+  box.innerHTML = nb
+    ? '<div style="font-size:12px;color:#555;margin-bottom:4px">' + nb + ' dossier' + (nb > 1 ? 's' : '') + ' à relancer — le message s\'adapte à ce qui manque (cotisation, certificat ou les deux).</div>' + html
+    : '<div style="color:#1A7E2E;font-size:14px;font-weight:800;padding:26px;text-align:center">🎉 Tous les dossiers sont complets !</div>';
+}
+
+function _relTexte(s){
+  var manque = [];
+  if (!s.okPay){
+    var t = (typeof _tarifs === 'object' && _tarifs && _tarifs[s.gid] !== undefined) ? _tarifs[s.gid] + ' €' : '';
+    manque.push('• le règlement de la cotisation annuelle' + (t ? ' (' + t + ', licence incluse)' : '') + ' — par chèque ou en espèces, directement au club');
+  }
+  if (!s.okCert){
+    manque.push('• le certificat médical mentionnant « aucune contre-indication à la pratique de la boxe pieds-poings (Karaté Full Contact · Full Contact · Kick Boxing) », avec mention spéciale compétition si besoin');
+  }
+  return 'Bonjour,\n\n'
+    + 'Petit rappel du Club FCM concernant le dossier de ' + s.prenom + ' ' + s.nom + ' : il nous manque encore\n\n'
+    + manque.join('\n') + '\n\n'
+    + 'Vous pouvez remettre ces éléments directement à votre professeur lors du prochain cours.\n\n'
+    + 'Merci et à très vite sur le tatami !\nClub FCM — Full Contact Maximois';
+}
+
+function _relMarquer(s, par){
+  return _payMajEleve(s.gid, s.id, function(base){
+    base.relance = { d: Date.now(), par: par };
+  }).then(function(){
+    s.relance = { d: Date.now(), par: par };
+    _relRender(window._payData);
+  });
+}
+
+function relEnvoyer(gid, id){
+  var s = _payFind(gid, id);
+  if (!s || !s.email) return;
+  if (typeof _emailjsPret === 'function' && !_emailjsPret()){ toast('⚠️ EmailJS non configuré.'); return; }
+  toast('⏳ Envoi de la relance…');
+  _envoyerMailAuto(s.email, 'Club FCM — rappel : dossier de ' + s.prenom + ' ' + s.nom, _relTexte(s))
+    .then(function(){ return _relMarquer(s, 'mail'); })
+    .then(function(){ toast('✉️ Relance envoyée à ' + s.email + '.'); })
+    .catch(function(e){ toast('❌ Envoi impossible : ' + ((e && e.message) || e)); });
+}
+
+function relCopier(gid, id){
+  var s = _payFind(gid, id);
+  if (!s) return;
+  var txt = _relTexte(s);
+  var fini = function(){ _relMarquer(s, 'copie'); toast('📋 Message copié — collez-le dans un SMS ou WhatsApp.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(fini).catch(function(){ _relCopieFallback(txt); fini(); });
+  } else { _relCopieFallback(txt); fini(); }
+}
+function _relCopieFallback(txt){
+  var ta = document.createElement('textarea');
+  ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  ta.remove();
+}
+
+// ── 📣 Annonces aux familles ──────────────────────────────────
+// Un seul document Firestore (config/annonces) : l'admin publie,
+// les familles le lisent sur leur espace (lecture autorisée dès
+// connexion, comme config/tarifs — aucun changement de règles).
+function openAnnonces(){
+  if (typeof isAdmin === 'function' && !isAdmin()){ toast('🔒 Réservé à l\'administrateur.'); return; }
+  if (!db){ toast('⚠️ Connexion Firebase requise.'); return; }
+  var ov = document.createElement('div');
+  ov.id = 'ann-ov';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px';
+  ov.innerHTML = '<div style="background:#FFFDF8;border-radius:16px;max-width:680px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 26px 80px rgba(0,0,0,.6)">'
+    + '<div style="background:var(--red,#7B0000);color:#fff;padding:13px 18px;font-weight:900;font-size:16px;display:flex;justify-content:space-between;align-items:center">📣 Annonces aux familles'
+    + '<button onclick="closeAnnonces()" style="border:none;background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px">Fermer ✕</button></div>'
+    + '<div style="padding:12px 16px;border-bottom:1px solid #EFE8D8;background:#FBF7EC">'
+    +   '<input id="ann-titre" type="text" placeholder="Titre (ex. : Pas de cours jeudi 18 décembre)" maxlength="90" style="width:100%;box-sizing:border-box;border:1.5px solid #CCC;border-radius:8px;padding:9px 11px;font-size:13px;font-weight:700;margin-bottom:7px">'
+    +   '<textarea id="ann-texte" rows="3" placeholder="Message visible par toutes les familles sur leur espace de suivi…" style="width:100%;box-sizing:border-box;border:1.5px solid #CCC;border-radius:8px;padding:9px 11px;font-size:13px;resize:vertical"></textarea>'
+    +   '<div style="text-align:right;margin-top:7px"><button onclick="annPublier()" style="border:none;background:#1A7E2E;color:#fff;border-radius:8px;padding:8px 16px;font-weight:800;font-size:12.5px;cursor:pointer">📣 Publier</button></div>'
+    + '</div>'
+    + '<div id="ann-list" style="overflow-y:auto;padding:12px 16px;flex:1"><div style="color:#888;font-size:13px;padding:20px;text-align:center">⏳ Chargement…</div></div>'
+    + '</div>';
+  ov.addEventListener('click', function(e){ if (e.target === ov) closeAnnonces(); });
+  document.body.appendChild(ov);
+  _annCharger(_annRenderAdmin);
+}
+function closeAnnonces(){ var o = document.getElementById('ann-ov'); if (o) o.remove(); }
+
+var _annonces = [];
+function _annCharger(cb){
+  db.collection('config').doc('annonces').get().then(function(snap){
+    _annonces = (snap.exists && Array.isArray((snap.data() || {}).list)) ? snap.data().list : [];
+    cb();
+  }).catch(function(){ _annonces = []; cb(); });
+}
+function _annSauver(){
+  return db.collection('config').doc('annonces').set({ list: _annonces, maj: Date.now() });
+}
+function _annRenderAdmin(){
+  var box = document.getElementById('ann-list');
+  if (!box) return;
+  box.innerHTML = _annonces.length
+    ? _annonces.map(function(a, i){
+        return '<div style="border:1.5px solid #EFE8D8;border-radius:10px;margin:6px 0;background:#fff;padding:10px 12px">'
+          + '<div style="display:flex;align-items:baseline;gap:8px">'
+          +   '<span style="flex:1;font-weight:900;font-size:13px;color:#7B0000">' + esc(a.titre) + '</span>'
+          +   '<span style="font-size:10.5px;color:#999">' + esc(_frDate(a.d)) + '</span>'
+          +   '<button onclick="annSupprimer(' + i + ')" title="Retirer cette annonce" style="border:none;background:none;color:#C62828;cursor:pointer;font-size:14px;padding:0 4px">🗑</button>'
+          + '</div>'
+          + '<div style="font-size:12.5px;color:#444;margin-top:4px;white-space:pre-wrap">' + esc(a.texte) + '</div>'
+          + '</div>';
+      }).join('')
+    : '<div style="color:#888;font-size:13px;padding:20px;text-align:center">Aucune annonce publiée. Les familles verront ici vos messages (fermeture exceptionnelle, stage, passage de grade…).</div>';
+}
+function annPublier(){
+  var titre = String((document.getElementById('ann-titre') || {}).value || '').trim();
+  var texte = String((document.getElementById('ann-texte') || {}).value || '').trim();
+  if (!titre && !texte){ toast('📣 Écrivez un titre ou un message.'); return; }
+  _annonces.unshift({ id: Date.now(), d: Date.now(), titre: titre || 'Annonce du club', texte: texte });
+  if (_annonces.length > 20) _annonces.length = 20; // garder les 20 dernières
+  _annSauver().then(function(){
+    var t = document.getElementById('ann-titre'); if (t) t.value = '';
+    var x = document.getElementById('ann-texte'); if (x) x.value = '';
+    _annRenderAdmin();
+    toast('📣 Annonce publiée — visible par les familles.');
+  }).catch(function(e){ _annonces.shift(); toast('❌ ' + ((e && e.code) || e)); });
+}
+function annSupprimer(i){
+  if (!confirm('Retirer cette annonce ?')) return;
+  var retiree = _annonces.splice(i, 1);
+  _annSauver().then(function(){
+    _annRenderAdmin();
+    toast('🗑 Annonce retirée.');
+  }).catch(function(e){ if (retiree.length) _annonces.splice(i, 0, retiree[0]); toast('❌ ' + ((e && e.code) || e)); });
+}
+
+// Côté famille : encart en haut de l'onglet Identité (5 dernières annonces)
+function chargerAnnoncesFamille(){
+  var box = document.getElementById('annonces-fam');
+  if (!box || !db) return;
+  db.collection('config').doc('annonces').get().then(function(snap){
+    var list = (snap.exists && Array.isArray((snap.data() || {}).list)) ? snap.data().list : [];
+    if (!list.length){ box.style.display = 'none'; return; }
+    var recent = Date.now() - 14 * 86400000; // badge « nouveau » pendant 14 jours
+    box.innerHTML = '<div style="border:2px solid var(--gold,#C9A84C);background:#FBF7EC;border-radius:12px;padding:12px 14px">'
+      + '<div style="font-weight:900;font-size:13.5px;color:#7B0000;margin-bottom:6px">📣 Annonces du club</div>'
+      + list.slice(0, 5).map(function(a){
+          return '<div style="padding:6px 0;border-top:1px dashed #E5DCC3">'
+            + '<div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap">'
+            +   '<span style="font-weight:800;font-size:12.5px">' + esc(a.titre) + '</span>'
+            +   ((+a.d || 0) > recent ? '<span style="background:#C62828;color:#fff;border-radius:5px;padding:1px 6px;font-size:9.5px;font-weight:900">NOUVEAU</span>' : '')
+            +   '<span style="font-size:10.5px;color:#999">' + esc(_frDate(a.d)) + '</span>'
+            + '</div>'
+            + (a.texte ? '<div style="font-size:12px;color:#444;margin-top:2px;white-space:pre-wrap">' + esc(a.texte) + '</div>' : '')
+            + '</div>';
+        }).join('')
+      + '</div>';
+    box.style.display = '';
+  }).catch(function(){ box.style.display = 'none'; });
 }
 
 
@@ -4696,6 +5114,7 @@ async function viewerLoadByCode(code, email){
 // Verrouille définitivement l'interface sur la fiche chargée (lecture seule)
 function lockViewerOnStudent(){
   applyViewerMode();
+  try{ chargerAnnoncesFamille(); }catch(e){}
   // Re-neutraliser après le rendu de la fiche
   setTimeout(applyViewerMode,300);
 }
