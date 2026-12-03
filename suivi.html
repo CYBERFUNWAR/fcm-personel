@@ -346,6 +346,7 @@ body.is-viewer .shell{padding-bottom:0}
 .g-pastille{position:absolute;top:-7px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:#C62828;color:#fff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .g-danger{display:block;width:100%;margin-top:16px;border:1.5px solid #C62828;color:#C62828;background:#fff;border-radius:10px;padding:12px;text-align:center;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
 .g-danger:hover{background:#FDECEA}
+.g-diag{margin-top:12px;text-align:center;font-size:10px;color:#A9A292}
 .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:4px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.5px;cursor:pointer;border:none;transition:all .2s;text-transform:uppercase;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .btn:active{transform:scale(.97)}
 .bprim{background:var(--gold);color:var(--red)}.bprim:hover{background:var(--gold2)}
@@ -3223,6 +3224,64 @@ function _genCodeFamille(){
 
 
 // ══════════════════════════════════════════════════════════════
+//  📱 Téléphone réglé sur « Version pour ordinateur »
+//  Dans ce mode, le navigateur ignore la mise en page téléphone :
+//  la page est dessinée sur ~980 px de large puis rétrécie, donc
+//  tout paraît minuscule. La page ne peut pas sortir de ce mode
+//  elle-même : on prévient l'utilisateur et on lui dit quoi décocher.
+// ══════════════════════════════════════════════════════════════
+function _ecranAppareil(){
+  var a = screen.width || 0, b = screen.height || 0;
+  var petit = Math.min(a, b), grand = Math.max(a, b);
+  return (window.innerHeight >= window.innerWidth) ? petit : grand; // largeur réelle dans l'orientation en cours
+}
+function _modeOrdiSurTel(){
+  try{
+    var tactile = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window);
+    var petit = Math.min(screen.width || 0, screen.height || 0);
+    var larg = _ecranAppareil();
+    return tactile && petit > 0 && petit < 600 && window.innerWidth >= 900 && window.innerWidth / larg > 1.6;
+  }catch(e){ return false; }
+}
+function alerteModeOrdi(){
+  var deja = document.getElementById('mode-ordi-ov');
+  if (!_modeOrdiSurTel()){ if (deja) deja.remove(); return; }
+  if (deja) return;
+  try{ if (sessionStorage.getItem('fcm_mode_ordi_vu')) return; }catch(e){}
+  var k = window.innerWidth / _ecranAppareil();           // facteur de rétrécissement (≈ 2,4 sur un téléphone)
+  var px = function(n){ return Math.round(n * k) + 'px'; }; // tailles compensées pour rester lisibles
+  var ov = document.createElement('div');
+  ov.id = 'mode-ordi-ov';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100005;display:flex;align-items:center;justify-content:center;padding:' + px(14);
+  ov.innerHTML = '<div style="background:#FFFDF8;border-radius:' + px(16) + ';overflow:hidden;max-width:' + px(380) + ';width:100%;box-shadow:0 26px 80px rgba(0,0,0,.6);font-family:\'Barlow\',sans-serif">'
+    + '<div style="background:#7B0000;color:#fff;border-bottom:' + px(3) + ' solid #C9A84C;padding:' + px(13) + ' ' + px(16) + ';font-weight:900;font-size:' + px(17) + '">📱 Affichage réduit</div>'
+    + '<div style="padding:' + px(16) + ';font-size:' + px(14.5) + ';line-height:1.45;color:#333">'
+    +   'Votre navigateur affiche cette page en <b>« Version pour ordinateur »</b> : tout apparaît en petit.'
+    +   '<div style="margin-top:' + px(10) + ';padding:' + px(11) + ';background:#FBF7EC;border:' + px(1.5) + ' solid #C9A84C;border-radius:' + px(10) + '">'
+    +     'Pour retrouver l\'affichage prévu pour le téléphone : ouvrez le menu <b>⋮</b> du navigateur (en haut à droite) et <b>décochez « Version pour ordinateur »</b>.'
+    +   '</div>'
+    +   '<button onclick="fermerAlerteModeOrdi()" style="display:block;width:100%;margin-top:' + px(14) + ';border:none;background:#C9A84C;color:#3A2C00;border-radius:' + px(10) + ';padding:' + px(13) + ';font-family:inherit;font-weight:900;font-size:' + px(15.5) + ';cursor:pointer">OK, compris</button>'
+    + '</div></div>';
+  document.body.appendChild(ov);
+}
+function fermerAlerteModeOrdi(){
+  try{ sessionStorage.setItem('fcm_mode_ordi_vu', '1'); }catch(e){}
+  var o = document.getElementById('mode-ordi-ov'); if (o) o.remove();
+}
+window.addEventListener('load', function(){ setTimeout(alerteModeOrdi, 600); });
+window.addEventListener('resize', function(){ var o = document.getElementById('mode-ordi-ov'); if (o && !_modeOrdiSurTel()) o.remove(); });
+// Ligne d'information pour le dépannage à distance (affichée en bas de ⚙️ Gestion)
+function _diagAffichage(){
+  try{
+    return 'Affichage ' + window.innerWidth + ' × ' + window.innerHeight
+      + ' · écran ' + screen.width + ' × ' + screen.height
+      + ' · densité ' + (Math.round((window.devicePixelRatio || 1) * 100) / 100)
+      + (_modeOrdiSurTel() ? ' · ⚠️ version pour ordinateur' : '');
+  }catch(e){ return ''; }
+}
+
+
+// ══════════════════════════════════════════════════════════════
 //  ⚙️ GESTION — tous les outils administrateur, rangés par rubrique.
 //  La barre du bas ne garde que le quotidien (Appel, Défis,
 //  Programme, Sauvegarder) ; les modérateurs ne voient que celle-ci.
@@ -3281,6 +3340,7 @@ function openGestion(){
     +   t('📥', 'Importer une fiche', 'Depuis un fichier', 'importer')
     + '</div>'
     + '<button class="g-danger" onclick="gestionGo(\'reset\')">🗑 Réinitialiser la fiche</button>'
+    + '<div class="g-diag">' + _diagAffichage() + '</div>'
     + '</div></div>';
   ov.addEventListener('click', function(e){ if (e.target === ov) closeGestion(); });
   document.body.appendChild(ov);
