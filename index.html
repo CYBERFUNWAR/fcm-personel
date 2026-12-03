@@ -313,15 +313,49 @@ body{font-family:'Barlow',sans-serif;background:#1a1a1a;color:var(--dark);min-he
 .gfrow input{border:none;border-bottom:2px solid var(--gold);background:transparent;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;color:var(--dark);outline:none;padding:2px 5px;width:150px;text-align:center}
 
 /* ACTION BAR */
-.abar{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:#222;border-top:2px solid var(--gold);border-radius:0 0 6px 6px;flex-wrap:wrap;gap:8px}
-.brow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* Barre fixe en bas d'écran : le quotidien, toujours sous le pouce */
+.abar{position:fixed;left:0;right:0;bottom:0;z-index:150;background:#1b1b1b;border-top:2px solid var(--gold);box-shadow:0 -6px 18px rgba(0,0,0,.35);padding:7px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.abar-in{max-width:980px;margin:0 auto;display:flex;gap:6px;position:relative}
+.nb{flex:1 1 auto;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:7px 2px;background:#2a2a2a;border:1px solid #3a3a3a;border-radius:10px;color:#e6e6e6;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.nb:hover{border-color:var(--gold);color:#fff}
+.nb:active{transform:scale(.97)}
+.nb-ic{font-size:20px;line-height:1}
+.nb-tx{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb-main{background:var(--gold);border-color:var(--gold);color:#3A2C00}
+.nb-main:hover{background:var(--gold2);color:#3A2C00}
+@media(min-width:700px){.nb{flex:1;flex-direction:row;gap:9px;min-height:46px;font-size:13.5px}.nb-ic{font-size:18px}}
+@media(max-width:370px){.nb{font-size:10px;letter-spacing:0;padding:7px 1px}.abar-in{gap:4px}}
+/* la fiche ne passe jamais sous la barre */
+.shell{padding-bottom:88px}
+body.is-viewer .shell{padding-bottom:0}
+@media print{.shell{padding-bottom:0}}
+/* Panneau Gestion (admin) */
+.g-ov{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99990;display:flex;align-items:flex-end;justify-content:center}
+.g-sheet{background:#FFFDF8;width:100%;max-width:620px;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 -10px 50px rgba(0,0,0,.5);font-family:'Barlow',sans-serif}
+@media(min-width:600px){.g-ov{align-items:center;padding:14px}.g-sheet{border-radius:16px}}
+.g-hd{background:var(--red,#7B0000);color:#fff;padding:13px 16px;font-weight:900;font-size:16px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.g-x{border:none;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:8px 13px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit}
+.g-body{overflow-y:auto;padding:4px 16px 18px}
+.g-sec{margin:14px 0 9px;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--red,#7B0000);font-weight:900;border-bottom:2px solid var(--gold,#C9A84C);padding-bottom:4px}
+.g-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g-tile{position:relative;display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:1.5px solid #EFE8D8;border-radius:10px;padding:10px;min-height:58px;cursor:pointer;font-family:inherit;color:#222;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.g-tile:hover{border-color:var(--gold,#C9A84C);background:#FBF7EC}
+.g-tile:active{transform:scale(.98)}
+.g-ic{font-size:22px;line-height:1;flex-shrink:0}
+.g-tile b{display:block;font-size:13px;font-weight:800}
+.g-tile small{display:block;font-size:10.5px;color:#777;margin-top:1px}
+.g-pastille{position:absolute;top:-7px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:#C62828;color:#fff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.g-danger{display:block;width:100%;margin-top:16px;border:1.5px solid #C62828;color:#C62828;background:#fff;border-radius:10px;padding:12px;text-align:center;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+.g-danger:hover{background:#FDECEA}
 .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:4px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.5px;cursor:pointer;border:none;transition:all .2s;text-transform:uppercase;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .btn:active{transform:scale(.97)}
 .bprim{background:var(--gold);color:var(--red)}.bprim:hover{background:var(--gold2)}
 .bpdf{background:#2980b9;color:white}.bpdf:hover{background:#1a6fa0}
 .bdang{background:#c0392b;color:white}.bdang:hover{background:#a93226}
 .bgh{background:transparent;color:var(--g3);border:1px solid #444}.bgh:hover{color:white;border-color:#666}
-.sinf{font-size:10px;color:var(--g3);font-style:italic}
+.sinf{position:absolute;right:2px;bottom:100%;margin-bottom:9px;max-width:72%;background:#1b1b1b;border:1px solid var(--gold);border-bottom:none;border-radius:8px 8px 0 0;padding:3px 10px 2px;font-size:10.5px;color:var(--g3);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* fiche modifiée et pas encore sauvegardée : le bouton Sauvegarder s'allume */
+.sinf.bad ~ #btn-save{border-color:#e67e22;box-shadow:0 0 0 2px rgba(230,126,34,.4)}
 .sinf.ok{color:#2ecc71}.sinf.bad{color:#e67e22}
 
 /* ══ MODAL BASE ══ */
@@ -394,7 +428,7 @@ body{font-family:'Barlow',sans-serif;background:#1a1a1a;color:var(--dark);min-he
 .confirm-bar span{color:#c0392b;font-weight:600;flex:1}
 
 /* TOAST */
-.toast{position:fixed;bottom:20px;right:16px;left:16px;max-width:400px;margin:0 auto;background:var(--dark);color:white;padding:11px 16px;border-radius:6px;border-left:4px solid var(--gold);font-size:12px;font-family:'Barlow',sans-serif;opacity:0;transform:translateY(20px);transition:all .3s;z-index:500;pointer-events:none;text-align:center}
+.toast{position:fixed;bottom:96px;right:16px;left:16px;max-width:400px;margin:0 auto;background:var(--dark);color:white;padding:11px 16px;border-radius:6px;border-left:4px solid var(--gold);font-size:12px;font-family:'Barlow',sans-serif;opacity:0;transform:translateY(20px);transition:all .3s;z-index:500;pointer-events:none;text-align:center}
 @media(min-width:480px){.toast{left:auto;right:20px;text-align:left}}
 .toast.show{opacity:1;transform:translateY(0)}
 
@@ -405,11 +439,15 @@ body{font-family:'Barlow',sans-serif;background:#1a1a1a;color:var(--dark);min-he
   .pgrid{grid-template-columns:1fr 1fr}
   .bgrid{grid-template-columns:1fr}
   .att-stats{grid-template-columns:1fr 1fr;gap:5px}
-  .tn-right{display:none}
+  .tn-right{width:100%}
+  .tn-right>div:first-child{flex:1;min-width:0;text-align:left}
+  .tn-right .club,.tn-right .author{overflow:hidden;text-overflow:ellipsis}
+  .grp-btn{min-width:0;font-size:10.5px;padding:9px 2px;letter-spacing:.2px}
   .tn-title{font-size:14px}
-  .tabs{font-size:8px;overflow-x:auto;flex-wrap:nowrap}
-  .tab{padding:7px 2px;min-width:0;font-size:8px;flex:1}
-  .tab-num{width:13px;height:13px;font-size:7px;line-height:13px;margin-right:2px}
+  .tabs{font-size:9px;overflow-x:auto;flex-wrap:nowrap}
+  .tab{padding:9px 1px;min-width:0;font-size:9px;letter-spacing:0;flex:1}
+  #tab-3{flex:1.9}
+  .tab-num{display:none}
   .hint{display:none}
   .sh h2{font-size:13px}
   .panel{padding:10px}
@@ -639,6 +677,7 @@ function applyViewerMode(){
   var dmw = document.getElementById('modif-demande-wrap'); if(dmw) dmw.style.display='';
   // Masquer toute la barre d'action (sauvegarde/PDF/import/reset)
   var ab = document.querySelector('.abar'); if(ab) ab.style.display='none';
+  document.body.classList.add('is-viewer');
   // Masquer le bloc de création d'élève
   document.querySelectorAll('.create-btn-inline').forEach(function(b){ b.style.display='none'; });
   // Masquer les boutons photo
@@ -1084,28 +1123,18 @@ else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; 
   </div>
 </div>
 
-<!-- ACTION BAR -->
+<!-- BARRE D'ACTIONS FIXE : le quotidien, toujours visible. Les outils
+     administrateur sont rangés par rubrique dans ⚙️ Gestion (openGestion). -->
 <div class="abar">
-  <div class="brow">
-    <button class="btn" id="btn-appel" onclick="openAppel()" style="background:var(--gold,#C9A84C);color:#3A2C00;font-weight:800">📋 Appel</button>
-    <button class="btn" id="btn-defis" onclick="openDefis()" title="Attribuer une médaille à plusieurs élèves d'un coup" style="background:#FBF4E2;color:#7B0000;border:1.5px solid var(--gold,#C9A84C);font-weight:800">🏅 Défis</button>
-  <button class="btn" id="btn-prog" onclick="openProgramme()" title="Programme du groupe partagé entre enseignants : ce qui a été vu / reste à voir" style="background:#FBF7EC;border:1.5px solid var(--gold,#C9A84C);color:#7B0000;font-weight:800">🎯 Programme</button>
-  <button class="btn bprim" onclick="saveData()">💾 Sauvegarder</button>
-    <button class="btn bpdf admin-only" onclick="exportPDF()">🖨 PDF</button>
-    <button class="btn bgh admin-only" onclick="seasonReport()" title="Bilan de fin de saison imprimable">📅 Bilan de saison</button>
-    <button class="btn bgh admin-only" onclick="exportJSON()">📤 JSON</button>
-    <button class="btn bgh admin-only" onclick="document.getElementById('imp').click()">📥 Importer</button>
-    <button class="btn bgh admin-only" onclick="openJournal()" title="Journal des séances validées : dates, signatures, présents, notes, décrochages">📖 Journal</button>
-    <button class="btn bgh admin-only" onclick="openPreins()" style="position:relative" title="Demandes de pré-inscription envoyées en ligne par les familles">📥 Pré-inscriptions<span id="preins-badge" style="display:none;position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#D32F2F;color:#fff;font-size:11.5px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.35);line-height:1">0</span></button>
-<button class="btn bgh admin-only" onclick="openBackup()" title="Exporter ou restaurer toutes les fiches du groupe en un fichier (archivage)">🗄 Archive groupe</button>
-    <button class="btn bgh admin-only" onclick="openPaiements()" title="Journal des paiements : encaissements par élève (chèque/espèces), historique et totaux">💶 Paiements</button>
-    <button class="btn bgh admin-only" onclick="openRelances()" title="Dossiers incomplets : relancer les familles pour la cotisation ou le certificat médical">📨 Relances</button>
-    <button class="btn bgh admin-only" onclick="openAnnonces()" title="Publier des annonces visibles par les familles sur leur espace de suivi">📣 Annonces</button>
-    <button class="btn bgh" id="btn-contacts" onclick="openContacts()" style="display:none">📇 Contacts</button>
+  <div class="abar-in">
+    <span class="sinf" id="sinf">Non sauvegardé</span>
+    <button class="nb nb-main" id="btn-appel" onclick="openAppel()" title="Faire l'appel du groupe"><span class="nb-ic">📋</span><span class="nb-tx">Appel</span></button>
+    <button class="nb" id="btn-defis" onclick="openDefis()" title="Attribuer une médaille à plusieurs élèves d'un coup"><span class="nb-ic">🏅</span><span class="nb-tx">Défis</span></button>
+    <button class="nb" id="btn-prog" onclick="openProgramme()" title="Programme du groupe partagé entre enseignants : ce qui a été vu / reste à voir"><span class="nb-ic">🎯</span><span class="nb-tx">Programme</span></button>
+    <button class="nb" id="btn-save" onclick="saveData()" title="Sauvegarder la fiche ouverte"><span class="nb-ic">💾</span><span class="nb-tx">Sauvegarder</span></button>
+    <button class="nb admin-only" id="btn-gestion" onclick="openGestion()" title="Gestion du club : familles, cotisations, suivi, données"><span class="nb-ic">⚙️</span><span class="nb-tx">Gestion</span><span id="preins-badge" title="Pré-inscriptions en attente" style="display:none;position:absolute;top:-7px;right:6px;min-width:20px;height:20px;border-radius:10px;background:#C62828;color:#fff;font-size:11.5px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.35);line-height:1;letter-spacing:0">0</span></button>
     <input type="file" id="imp" accept=".json" style="display:none" onchange="loadJSONFile(event)">
   </div>
-  <span class="sinf" id="sinf">Non sauvegardé</span>
-  <button class="btn bdang" id="btn-reset" onclick="doReset()">🗑 Réinitialiser</button>
 </div>
 </div>
 
@@ -3136,6 +3165,79 @@ function _genCodeFamille(){
   do { c = ''; for (var i = 0; i < 4; i++) c += A.charAt(Math.floor(Math.random() * A.length)); } while (used[c]);
   return c;
 }
+
+
+// ══════════════════════════════════════════════════════════════
+//  ⚙️ GESTION — tous les outils administrateur, rangés par rubrique.
+//  La barre du bas ne garde que le quotidien (Appel, Défis,
+//  Programme, Sauvegarder) ; les modérateurs ne voient que celle-ci.
+// ══════════════════════════════════════════════════════════════
+var GESTION_ACTIONS = {
+  preins:    function(){ openPreins(); },
+  annonces:  function(){ openAnnonces(); },
+  contacts:  function(){ openContacts(); },
+  cartes:    function(){ openCartes(); },
+  paiements: function(){ openPaiements(); },
+  relances:  function(){ openRelances(); },
+  dashboard: function(){ openDashboard(); },
+  journal:   function(){ openJournal(); },
+  bilan:     function(){ seasonReport(); },
+  pdf:       function(){ exportPDF(); },
+  archive:   function(){ openBackup(); },
+  exporter:  function(){ exportJSON(); },
+  importer:  function(){ var i = document.getElementById('imp'); if (i) i.click(); },
+  reset:     function(){ doReset(); }
+};
+function openGestion(){
+  if (typeof isAdmin === 'function' && !isAdmin()){ toast('🔒 Réservé à l\'administrateur.'); return; }
+  closeGestion();
+  var nPre = '';
+  try{ var pb = document.getElementById('preins-badge'); if (pb && pb.style.display !== 'none') nPre = pb.textContent; }catch(e){}
+  var t = function(ico, titre, sous, action, pastille){
+    return '<button class="g-tile" onclick="gestionGo(\'' + action + '\')"><span class="g-ic">' + ico + '</span>'
+      + '<span><b>' + titre + '</b><small>' + sous + '</small></span>'
+      + (pastille ? '<span class="g-pastille">' + pastille + '</span>' : '') + '</button>';
+  };
+  var ov = document.createElement('div');
+  ov.id = 'gestion-ov';
+  ov.className = 'g-ov';
+  ov.innerHTML = '<div class="g-sheet">'
+    + '<div class="g-hd">⚙️ Gestion du club<button class="g-x" onclick="closeGestion()">Fermer ✕</button></div>'
+    + '<div class="g-body">'
+    + '<div class="g-sec">Familles</div><div class="g-grid">'
+    +   t('📥', 'Pré-inscriptions', 'Demandes en ligne', 'preins', nPre)
+    +   t('📣', 'Annonces', 'Message aux familles', 'annonces')
+    +   t('📇', 'Contacts', 'Téléphones, e-mails', 'contacts')
+    +   t('🪪', 'Cartes d\'accès', 'Codes + QR à imprimer', 'cartes')
+    + '</div>'
+    + '<div class="g-sec">Cotisations</div><div class="g-grid">'
+    +   t('💶', 'Paiements', 'Encaissements', 'paiements')
+    +   t('📨', 'Relances', 'Dossiers incomplets', 'relances')
+    + '</div>'
+    + '<div class="g-sec">Suivi</div><div class="g-grid">'
+    +   t('📊', 'Tableau de bord', 'Vue d\'ensemble du groupe', 'dashboard')
+    +   t('📖', 'Journal', 'Séances validées', 'journal')
+    +   t('📅', 'Bilan de saison', 'Fiche de fin d\'année', 'bilan')
+    +   t('🖨', 'Imprimer la fiche', 'PDF de l\'élève', 'pdf')
+    + '</div>'
+    + '<div class="g-sec">Données</div><div class="g-grid">'
+    +   t('🗄', 'Archive du groupe', 'Sauvegarde complète', 'archive')
+    +   t('📤', 'Exporter la fiche', 'Fichier de l\'élève', 'exporter')
+    +   t('📥', 'Importer une fiche', 'Depuis un fichier', 'importer')
+    + '</div>'
+    + '<button class="g-danger" onclick="gestionGo(\'reset\')">🗑 Réinitialiser la fiche</button>'
+    + '</div></div>';
+  ov.addEventListener('click', function(e){ if (e.target === ov) closeGestion(); });
+  document.body.appendChild(ov);
+}
+function closeGestion(){ var o = document.getElementById('gestion-ov'); if (o) o.remove(); }
+function gestionGo(action){
+  closeGestion();
+  var f = GESTION_ACTIONS[action];
+  if (!f) return;
+  try{ f(); }catch(e){ console.error('Gestion/' + action, e); toast('❌ ' + ((e && e.message) || e)); }
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeGestion(); });
 
 
 // ══════════════════════════════════════════════════════════════
