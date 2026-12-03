@@ -2107,7 +2107,7 @@ function applyGres(){
 var MEDAILLES = [
   { id:'ninja',       ico:'🤫', titre:'Ninja',                 desc:'Se faire oublier tellement on est discipliné : un mois sans perturber le cours.' },
   { id:'dizaine',     ico:'🔟', titre:'Première dizaine',      desc:'Participer à 10 séances.', auto:true },
-  { id:'assiduite',   ico:'📅', titre:'Assiduité exemplaire',  desc:'Être présent à 100 % des séances (compté à partir de 10 appels validés).', auto:true },
+  { id:'assiduite',   ico:'📅', titre:'Assiduité exemplaire',  desc:'Être présent à au moins 90 % des séances (compté à partir de 10 appels validés).', auto:true },
   { id:'marathonien', ico:'🗓️', titre:'Marathonien',          desc:'Enchaîner 3 mois sans manquer une seule séance.', auto:true },
   { id:'centurion',   ico:'💯', titre:'Centurion',             desc:'Participer à 100 séances au club, toutes saisons confondues.' },
   { id:'levetot',     ico:'🌅', titre:'Lève-tôt',              desc:'Arriver en avance au cours pendant un mois.' },
@@ -2198,7 +2198,7 @@ function _autoMedailles(attArr){
       }
     }
     res.dizaine = pres >= 10;
-    res.assiduite = (pres + abs) >= 10 && abs === 0;
+    res.assiduite = (pres + abs) >= 10 && pres * 10 >= (pres + abs) * 9;  // au moins 90 % de présence (petite marge)
     res.marathonien = best >= 90 * 24 * 3600 * 1000;        // ~3 mois sans absence
   }catch(e){}
   return res;
