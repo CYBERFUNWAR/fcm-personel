@@ -473,6 +473,43 @@ body.is-viewer .shell{padding-bottom:0}
 .fb-d:hover{background:#FDECEA}
 .fb-ok{background:#E8F5E9;border-color:#1A7E2E;color:#1A5E20}
 .fb-sm{min-height:34px;padding:6px 11px;font-size:12px;border-radius:9px}
+/* Fréquentation (admin) */
+.fq-win{background:#FFFDF8;border-radius:16px;max-width:860px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 26px 80px rgba(0,0,0,.55);color:#222}
+.fq-body{overflow-y:auto;flex:1;padding:14px 18px}
+.fq-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fq-chip{font-family:inherit;font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:9px;background:#fff;border:1.5px solid #EFE8D8;color:#666;cursor:pointer;min-height:36px}
+.fq-chip.on{background:var(--red,#7B0000);border-color:var(--red,#7B0000);color:#fff}
+.fq-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.fq-tile{background:#fff;border:1.5px solid #EFE8D8;border-radius:10px;padding:9px 11px;min-width:0}
+.fq-tile small{display:block;font-size:10px;color:#777;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.fq-tile b{display:block;font-size:21px;font-weight:800;color:#222;line-height:1.2}
+.fq-tile span{display:block;font-size:11px;color:#666;line-height:1.3}
+.fq-chart{position:relative;background:#fff;border:1.5px solid #EFE8D8;border-radius:10px;padding:10px 8px 4px;margin-bottom:12px}
+.fq-chart h4{margin:0 6px 4px;font-size:12.5px;font-weight:800;color:#222}
+.fq-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fq-chart svg{display:block;width:100%;min-width:560px;height:auto;color:#666}
+.fq-bar{fill:#7B0000}
+.fq-bar.on{fill:#C0392B}
+.fq-grid{stroke:#E9E3D3;stroke-width:1}
+.fq-moy{stroke:#8A7A45;stroke-width:1.5;stroke-dasharray:5 4}
+.fq-tip{position:absolute;z-index:3;background:#1b1b1b;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.45;pointer-events:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.fq-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+.fq-tab th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:#777;padding:6px 8px;border-bottom:2px solid var(--gold,#C9A84C)}
+.fq-tab td{padding:7px 8px;border-bottom:1px solid #EFE8D8}
+.fq-tab td:first-child{white-space:nowrap}
+.fq-tab td:nth-child(n+2),.fq-tab th:nth-child(n+2){text-align:right}
+@media (max-width:560px){.fq-tiles{grid-template-columns:1fr 1fr}.fq-body{padding:12px}}
+body.dark .fq-win{background:#1b1b1b;color:#eee}
+body.dark .fq-tile,body.dark .fq-chart,body.dark .fq-chip{background:#262626;border-color:#3a3a3a}
+body.dark .fq-tile b,body.dark .fq-chart h4{color:#eee}
+body.dark .fq-tile small,body.dark .fq-tile span,body.dark .fq-chip,body.dark .fq-tab th{color:#aaa}
+body.dark .fq-chip.on{color:#fff}
+body.dark .fq-chart svg{color:#aaa}
+body.dark .fq-bar{fill:#C9A84C}
+body.dark .fq-bar.on{fill:#E8C96A}
+body.dark .fq-grid{stroke:#3a3a3a}
+body.dark .fq-moy{stroke:#bbb}
+body.dark .fq-tab td{border-color:#333}
 /* Passages de grade (onglet Accomplissements) */
 .exam-card{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #EFE8D8;border-radius:10px;padding:10px 12px;margin-bottom:7px}
 .exam-card .ec-m{flex:1;min-width:0}
@@ -710,6 +747,7 @@ function applyRoleUI(){
   }
   applyDeleteRestrictions();
   applyViewerMode();
+  try{ renderExamens(); }catch(e){}
 }
 
 function applyDeleteRestrictions(){
@@ -1123,10 +1161,10 @@ else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; 
 <div class="panel" id="panel-3">
   <div class="sh"><div class="sb"></div><h2>🏅 Accomplissements</h2><span class="hint" id="medailles-hint">Cliquez sur une médaille pour la débloquer ou la retirer</span></div>
   <div id="medailles-cont" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;padding:4px 0 10px"></div>
-  <div class="admin-only" id="exam-sec" style="display:none">
-    <div class="sh" style="margin-top:14px"><div class="sb"></div><h2>🥋 Passages de grade</h2><span class="hint">Les examens validés dans l'Évaluateur s'inscrivent ici tout seuls</span></div>
+  <div id="exam-sec" style="display:none">
+    <div class="sh" style="margin-top:14px"><div class="sb"></div><h2>🥋 Passages de grade</h2><span class="hint admin-only" style="display:none">Les examens validés dans l'Évaluateur s'inscrivent ici tout seuls</span></div>
     <div id="exam-cont"></div>
-    <button type="button" class="fb fb-s fb-sm" id="exam-edit-btn" onclick="toggleExamEdit()" style="margin-top:4px">✏️ Corriger à la main</button>
+    <button type="button" class="fb fb-s fb-sm admin-only" id="exam-edit-btn" onclick="toggleExamEdit()" style="margin-top:4px;display:none">✏️ Corriger à la main</button>
     <div id="exam-edit" style="display:none;margin-top:10px;overflow-x:auto">
   <table class="dt">
     <thead><tr><th>Session</th><th>Date</th><th>Grade présenté</th><th>Résultat</th><th>Observations</th></tr></thead>
@@ -2189,11 +2227,15 @@ function applyGres(){
 function renderExamens(){
   var c = document.getElementById('exam-cont');
   if (!c) return;
+  // l'administrateur voit tout ; la famille voit le grade, la date et le résultat (pas le score) ; les modérateurs ne voient pas la section
+  var adm = (typeof isAdmin === 'function' && isAdmin()), fam = (typeof isViewer === 'function' && isViewer());
+  var sec = document.getElementById('exam-sec');
+  if (sec) sec.style.display = (adm || fam) ? '' : 'none';
   var val = function(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
   var lignes = [];
   ['g1','g2','g3'].forEach(function(g){
-    var l = { d: val(g + 'd'), gr: val(g + 'g'), o: val(g + 'o'), r: gres[g] || '' };
-    if (l.d || l.gr || l.o || l.r) lignes.push(l);
+    var l = { d: val(g + 'd'), gr: val(g + 'g'), o: adm ? val(g + 'o') : '', r: gres[g] || '' };
+    if (adm ? (l.d || l.gr || l.o || l.r) : (l.r && l.gr)) lignes.push(l);
   });
   lignes.sort(function(a, b){ return String(b.d).localeCompare(String(a.d)); });   // le plus récent en premier
   if (!lignes.length){ c.innerHTML = '<div class="exam-vide">Aucun passage de grade enregistré pour le moment.</div>'; return; }
@@ -3463,6 +3505,8 @@ var GESTION_ACTIONS = {
   relances:  function(){ openRelances(); },
   dashboard: function(){ openDashboard(); },
   journal:   function(){ openJournal(); },
+  frequentation: function(){ openFrequentation(); },
+  medceinture:   function(){ rattraperMedaillesCeinture(); },
   bilan:     function(){ seasonReport(); },
   pdf:       function(){ exportPDF(); },
   archive:   function(){ openBackup(); },
@@ -3499,6 +3543,8 @@ function openGestion(){
     + '<div class="g-sec">Suivi</div><div class="g-grid">'
     +   t('📊', 'Tableau de bord', 'Vue d\'ensemble du groupe', 'dashboard')
     +   t('📖', 'Journal', 'Séances validées', 'journal')
+    +   t('📈', 'Fréquentation', 'Présents par séance', 'frequentation')
+    +   t('🥋', 'Médailles de ceinture', 'Rattraper les examens réussis', 'medceinture')
     +   t('📅', 'Bilan de saison', 'Fiche de fin d\'année', 'bilan')
     +   t('🖨', 'Imprimer la fiche', 'PDF de l\'élève', 'pdf')
     + '</div>'
@@ -3522,6 +3568,226 @@ function gestionGo(action){
 }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeGestion(); });
 
+
+
+// ══════════════════════════════════════════════════════════════
+//  📈 FRÉQUENTATION (administrateur) — présents à chaque séance,
+//  d'après les appels validés (collection seances_journal)
+// ══════════════════════════════════════════════════════════════
+var _freq = { parGroupe: {}, gid: null };
+var _FREQ_MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+function openFrequentation(){
+  if (typeof isAdmin === 'function' && !isAdmin()){ toast('🔒 Réservé à l\'administrateur.'); return; }
+  if (!db){ toast('⚠️ Connexion Firebase requise.'); return; }
+  toast('📈 Chargement de la fréquentation…');
+  db.collection('seances_journal').get().then(function(snap){
+    var par = {};
+    snap.forEach(function(doc){
+      var id = doc.id;
+      if (id.indexOf(CLUB.saisonCle + '_') !== 0) return;
+      var rest = id.slice((CLUB.saisonCle + '_').length), us = rest.lastIndexOf('_');
+      if (us < 0) return;
+      var gid = rest.slice(0, us), idx = parseInt(rest.slice(us + 1), 10);
+      if (!GROUPS[gid]) return;
+      var d = doc.data() || {}, p = Number(d.presents), t = Number(d.total);
+      if (d.presents == null || !isFinite(p)) return;
+      (par[gid] = par[gid] || []).push({ idx: idx, date: String(d.date || ''), presents: p, total: isFinite(t) ? t : 0, prof: String(d.prof || '') });
+    });
+    Object.keys(par).forEach(function(g){ par[g].sort(function(a, b){ return a.date.localeCompare(b.date) || (a.idx - b.idx); }); });
+    _freq.parGroupe = par;
+    var gids = Object.keys(GROUPS).filter(function(g){ return par[g] && par[g].length; });
+    _freq.gid = par[curGroup] ? curGroup : (gids[0] || curGroup);
+    renderFrequentation();
+  }).catch(function(e){ toast('❌ Chargement impossible : ' + ((e && e.code) || e)); });
+}
+function closeFrequentation(){ var o = document.getElementById('freq-ov'); if (o) o.remove(); }
+function freqGroupe(g){ _freq.gid = g; renderFrequentation(); }
+function _freqNum(n){ return String(Math.round(n * 10) / 10).replace('.', ','); }
+function _freqDate(d){ return /^\d{4}-\d\d-\d\d$/.test(d) ? d.split('-').reverse().join('/') : (d || 'date inconnue'); }
+// Le graphique : une barre par séance (nombre de présents), ligne de la moyenne
+function _freqSvg(S, moy){
+  var W = 680, H = 230, L = 30, R = 58, T = 14, B = 26;
+  var maxP = 4; S.forEach(function(s){ if (s.presents > maxP) maxP = s.presents; });
+  var max = Math.ceil(maxP / 2) * 2;
+  var pw = W - L - R, ph = H - T - B, pas = pw / S.length, bw = Math.max(2, Math.min(16, pas - 2));
+  var y = function(v){ return T + ph - (v / max) * ph; };
+  var out = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Nombre de présents à chaque séance">';
+  [0, max / 2, max].forEach(function(v){
+    out += '<line class="fq-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>'
+        +  '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + v + '</text>';
+  });
+  var moisVu = '', dernierX = -99;
+  S.forEach(function(s, i){
+    var x = L + i * pas + (pas - bw) / 2, yy = y(s.presents), y0 = y(0), r = Math.min(4, bw / 2, Math.max(0, y0 - yy));
+    if (s.presents > 0){
+      out += '<path class="fq-bar" data-b="' + i + '" d="M' + x + ',' + y0 + ' L' + x + ',' + (yy + r) + ' Q' + x + ',' + yy + ' ' + (x + r) + ',' + yy
+          + ' L' + (x + bw - r) + ',' + yy + ' Q' + (x + bw) + ',' + yy + ' ' + (x + bw) + ',' + (yy + r) + ' L' + (x + bw) + ',' + y0 + ' Z"/>';
+    }
+    var m = /^\d{4}-(\d\d)/.exec(s.date);
+    if (m && m[1] !== moisVu){
+      moisVu = m[1];
+      var cx = L + i * pas + pas / 2;
+      if (cx - dernierX > 34){
+        out += '<line class="fq-grid" x1="' + (L + i * pas) + '" x2="' + (L + i * pas) + '" y1="' + y0 + '" y2="' + (y0 + 5) + '"/>'
+            +  '<text x="' + (L + i * pas + 2) + '" y="' + (H - 7) + '" font-size="11" fill="currentColor">' + _FREQ_MOIS[parseInt(m[1], 10) - 1] + '</text>';
+        dernierX = cx;
+      }
+    }
+  });
+  if (S.length > 1){
+    out += '<line class="fq-moy" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(moy) + '" y2="' + y(moy) + '"/>'
+        +  '<text x="' + (W - R + 5) + '" y="' + (y(moy) + 4) + '" font-size="11" font-weight="700" fill="currentColor">moy. ' + _freqNum(moy) + '</text>';
+  }
+  // zones de survol plus larges que les barres
+  S.forEach(function(s, i){ out += '<rect data-i="' + i + '" x="' + (L + i * pas) + '" y="' + T + '" width="' + pas + '" height="' + ph + '" fill="transparent"/>'; });
+  return out + '</svg>';
+}
+function renderFrequentation(){
+  closeFrequentation();
+  var par = _freq.parGroupe, gid = _freq.gid, S = par[gid] || [];
+  var gids = Object.keys(GROUPS).filter(function(g){ return par[g] && par[g].length; });
+  var ov = document.createElement('div');
+  ov.id = 'freq-ov';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99997;display:flex;align-items:center;justify-content:center;padding:14px';
+  var html = '<div class="fq-win">'
+    + '<div class="w-hd" style="background:var(--red,#7B0000);color:#fff;padding:13px 18px;display:flex;align-items:center;gap:10px">'
+    +   '<div style="font-weight:900;font-size:16px">📈 Fréquentation</div>'
+    +   '<button class="fb-x" onclick="closeFrequentation()">Fermer ✕</button>'
+    + '</div><div class="fq-body">';
+  if (!gids.length){
+    html += '<div style="text-align:center;color:#888;font-size:13px;padding:30px 10px">Aucune séance validée pour le moment.<br>La courbe se remplit toute seule après chaque appel validé.</div>';
+  } else {
+    html += '<div class="fq-chips">' + gids.map(function(g){
+      return '<button class="fq-chip' + (g === gid ? ' on' : '') + '" onclick="freqGroupe(\'' + g + '\')">' + esc(GROUPS[g].label || g) + '</button>';
+    }).join('') + '</div>';
+    var sp = 0, st = 0;
+    S.forEach(function(s){ sp += s.presents; st += s.total; });
+    var moy = S.length ? sp / S.length : 0, taux = st > 0 ? Math.round(sp / st * 100) : null;
+    var der = S[S.length - 1];
+    var tend = '';
+    if (S.length >= 8){
+      var a = 0, b = 0, k;
+      for (k = S.length - 4; k < S.length; k++) a += S[k].presents;
+      for (k = S.length - 8; k < S.length - 4; k++) b += S[k].presents;
+      var diff = (a - b) / 4;
+      tend = Math.abs(diff) < 0.25 ? '→ stable sur les 4 dernières séances' : ((diff > 0 ? '▲ +' : '▼ −') + _freqNum(Math.abs(diff)) + ' par rapport aux 4 séances d\'avant');
+    }
+    html += '<div class="fq-tiles">'
+      + '<div class="fq-tile"><small>Séances validées</small><b>' + S.length + '</b></div>'
+      + '<div class="fq-tile"><small>Présents en moyenne</small><b>' + _freqNum(moy) + '</b>' + (tend ? '<span>' + tend + '</span>' : '') + '</div>'
+      + '<div class="fq-tile"><small>Taux de présence</small><b>' + (taux === null ? '—' : taux + ' %') + '</b><span>des élèves appelés</span></div>'
+      + '<div class="fq-tile"><small>Dernière séance</small><b>' + der.presents + (der.total ? ' / ' + der.total : '') + '</b><span>' + esc(_freqDate(der.date)) + '</span></div>'
+      + '</div>';
+    html += '<div class="fq-chart"><h4>Présents à chaque séance — ' + esc(GROUPS[gid].label || gid) + '</h4>' + '<div class="fq-scroll">' + _freqSvg(S, moy) + '</div><div id="fq-tip" class="fq-tip" style="display:none"></div></div>';
+    // tableau par mois (les mêmes chiffres, lisibles sans le graphique)
+    var mois = {}, ordre = [];
+    S.forEach(function(s){
+      var k = /^\d{4}-\d\d/.test(s.date) ? s.date.slice(0, 7) : '?';
+      if (!mois[k]){ mois[k] = { n: 0, p: 0, t: 0 }; ordre.push(k); }
+      mois[k].n++; mois[k].p += s.presents; mois[k].t += s.total;
+    });
+    html += '<table class="fq-tab"><thead><tr><th>Mois</th><th>Séances</th><th>Présents en moyenne</th><th>Taux de présence</th></tr></thead><tbody>'
+      + ordre.map(function(k){
+          var m = mois[k], lib = k === '?' ? 'Date inconnue' : (_FREQ_MOIS[parseInt(k.slice(5), 10) - 1] + ' ' + k.slice(0, 4));
+          return '<tr><td>' + lib + '</td><td>' + m.n + '</td><td>' + _freqNum(m.p / m.n) + '</td><td>' + (m.t > 0 ? Math.round(m.p / m.t * 100) + ' %' : '—') + '</td></tr>';
+        }).join('')
+      + '</tbody></table>'
+      + '<div style="font-size:11.5px;color:#888;margin-top:8px">Chiffres tirés des appels validés. Le détail de chaque séance est dans le Journal.</div>';
+  }
+  html += '</div></div>';
+  ov.innerHTML = html;
+  ov.addEventListener('click', function(e){ if (e.target === ov) closeFrequentation(); });
+  document.body.appendChild(ov);
+  // survol / toucher : le détail de la séance
+  var svg = ov.querySelector('svg'), tip = ov.querySelector('#fq-tip'), cadre = ov.querySelector('.fq-chart');
+  if (!svg || !tip) return;
+  var defile = ov.querySelector('.fq-scroll'); if (defile) defile.scrollLeft = defile.scrollWidth;   // sur téléphone : on arrive sur les séances les plus récentes
+  var cacher = function(){ tip.style.display = 'none'; var on = svg.querySelector('.fq-bar.on'); if (on) on.classList.remove('on'); };
+  var montrer = function(e){
+    var i = e.target && e.target.getAttribute ? e.target.getAttribute('data-i') : null;
+    if (i === null){ cacher(); return; }
+    var s = S[+i];
+    var on = svg.querySelector('.fq-bar.on'); if (on) on.classList.remove('on');
+    var barre = svg.querySelector('.fq-bar[data-b="' + i + '"]'); if (barre) barre.classList.add('on');
+    tip.innerHTML = '<b>' + esc(_freqDate(s.date)) + '</b> · séance ' + (s.idx + 1) + '<br>' + s.presents + ' présent' + (s.presents > 1 ? 's' : '')
+      + (s.total ? ' sur ' + s.total + ' (' + Math.round(s.presents / s.total * 100) + ' %)' : '') + (s.prof ? '<br>✍ ' + esc(s.prof) : '');
+    tip.style.display = 'block';
+    var rc = cadre.getBoundingClientRect(), rb = e.target.getBoundingClientRect();
+    var gx = rb.left + rb.width / 2 - rc.left - tip.offsetWidth / 2;
+    tip.style.left = Math.max(4, Math.min(rc.width - tip.offsetWidth - 4, gx)) + 'px';
+    tip.style.top = Math.max(2, rb.top - rc.top + 2) + 'px';
+  };
+  svg.addEventListener('mousemove', montrer);
+  svg.addEventListener('click', montrer);
+  svg.addEventListener('mouseleave', cacher);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  🥋 RATTRAPAGE (administrateur) — pose la médaille « Nouvelle ceinture »
+//  sur les élèves qui ont déjà un examen réussi dans leur fiche
+// ══════════════════════════════════════════════════════════════
+var _rattrapage = [];
+function rattraperMedaillesCeinture(){
+  if (typeof isAdmin === 'function' && !isAdmin()){ toast('🔒 Réservé à l\'administrateur.'); return; }
+  if (!db){ toast('⚠️ Connexion Firebase requise.'); return; }
+  toast('🥋 Recherche des examens réussis…');
+  var gids = Object.keys(GROUPS);
+  Promise.all(gids.map(function(gid){
+    return db.collection(GROUPS[gid].col).get().then(function(snap){
+      var out = [];
+      snap.forEach(function(doc){
+        var d = doc.data() || {}, base = {};
+        try{ base = JSON.parse(d.payload || '{}'); }catch(e){}
+        var g = base.gres || {}, f = base.fields || {};
+        var recu = ['g1','g2','g3'].some(function(k){ return g[k] === 'recu'; });
+        var a = Array.isArray(base.medailles) ? base.medailles : [];
+        if (recu && a.indexOf('ceinture') === -1){
+          out.push({ gid: gid, id: doc.id, nom: ((f.prenom || (d.meta && d.meta.prenom) || '') + ' ' + (f.nom || (d.meta && d.meta.nom) || '')).trim() || '(sans nom)' });
+        }
+      });
+      return out;
+    }).catch(function(){ return []; });
+  })).then(function(res){
+    _rattrapage = [].concat.apply([], res);
+    if (!_rattrapage.length){ toast('✔ Rien à rattraper : tous les élèves ayant un examen réussi ont déjà la médaille « Nouvelle ceinture ».'); return; }
+    closeRattrapage();
+    var ov = document.createElement('div');
+    ov.id = 'rattr-ov';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99997;display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.innerHTML = '<div class="fq-win" style="max-width:460px">'
+      + '<div class="w-hd" style="background:var(--red,#7B0000);color:#fff;padding:13px 18px;display:flex;align-items:center;gap:10px">'
+      +   '<div style="font-weight:900;font-size:16px">🥋 Médailles de ceinture</div><button class="fb-x" onclick="closeRattrapage()">Fermer ✕</button></div>'
+      + '<div class="fq-body">'
+      +   '<div style="font-size:13.5px;margin-bottom:10px;line-height:1.45"><b>' + _rattrapage.length + ' élève' + (_rattrapage.length > 1 ? 's ont' : ' a') + ' un examen réussi</b> dans sa fiche, sans la médaille « Nouvelle ceinture » :</div>'
+      +   _rattrapage.map(function(x){ return '<div class="exam-card" style="padding:8px 12px"><div class="ec-m"><div class="ec-t">' + esc(x.nom) + '</div><div class="ec-s">' + esc(GROUPS[x.gid].label || x.gid) + '</div></div></div>'; }).join('')
+      + '</div>'
+      + '<div style="border-top:1px solid #EEE;padding:10px 16px;display:flex;justify-content:flex-end;gap:8px">'
+      +   '<button class="fb fb-n" onclick="closeRattrapage()">Annuler</button>'
+      +   '<button class="fb fb-p" id="rattr-ok" onclick="rattrapageValider()">🏅 Débloquer la médaille (' + _rattrapage.length + ')</button>'
+      + '</div></div>';
+    ov.addEventListener('click', function(e){ if (e.target === ov) closeRattrapage(); });
+    document.body.appendChild(ov);
+  });
+}
+function closeRattrapage(){ var o = document.getElementById('rattr-ov'); if (o) o.remove(); }
+function rattrapageValider(){
+  var b = document.getElementById('rattr-ok');
+  if (b){ if (b.disabled) return; b.disabled = true; b.textContent = 'Enregistrement…'; }
+  var liste = _rattrapage.slice(), ok = 0, ko = 0;
+  var suivant = function(){
+    var x = liste.shift();
+    if (!x){
+      closeRattrapage();
+      toast(ko ? '⚠️ Médaille débloquée pour ' + ok + ' élève(s), ' + ko + ' échec(s) — relancez le rattrapage.' : '🏅 « Nouvelle ceinture » débloquée pour ' + ok + ' élève' + (ok > 1 ? 's' : '') + ' !');
+      return;
+    }
+    _payMajEleve(x.gid, x.id, function(base){
+      if (!Array.isArray(base.medailles)) base.medailles = [];
+      if (base.medailles.indexOf('ceinture') === -1) base.medailles.push('ceinture');
+    }).then(function(){ ok++; suivant(); }).catch(function(){ ko++; suivant(); });
+  };
+  suivant();
+}
 
 // ══════════════════════════════════════════════════════════════
 //  💶 JOURNAL DES PAIEMENTS · 📨 RELANCES · 📣 ANNONCES
