@@ -473,6 +473,22 @@ body.is-viewer .shell{padding-bottom:0}
 .fb-d:hover{background:#FDECEA}
 .fb-ok{background:#E8F5E9;border-color:#1A7E2E;color:#1A5E20}
 .fb-sm{min-height:34px;padding:6px 11px;font-size:12px;border-radius:9px}
+/* Passages de grade (onglet Accomplissements) */
+.exam-card{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #EFE8D8;border-radius:10px;padding:10px 12px;margin-bottom:7px}
+.exam-card .ec-m{flex:1;min-width:0}
+.exam-card .ec-t{font-weight:800;font-size:14px;color:#222}
+.exam-card .ec-s{font-size:12px;color:#666;margin-top:2px;line-height:1.35}
+.exam-pill{font-size:11.5px;font-weight:800;border-radius:7px;padding:4px 9px;white-space:nowrap;border:1.5px solid}
+.exam-pill.recu{color:#1A5E20;background:#E8F5E9;border-color:#1A7E2E}
+.exam-pill.ajourne{color:#8a5a00;background:#FFF1D6;border-color:#E8900C}
+.exam-pill.refuse{color:#9B1C1C;background:#FCE7E7;border-color:#C62828}
+.exam-pill.nr{color:#666;background:#f2f2f2;border-color:#ccc}
+.exam-vide{font-size:13px;color:#777;padding:10px 12px;border:1.5px dashed #D9D2C0;border-radius:10px;background:#FFFDF8;margin-bottom:7px}
+body.dark .exam-card{background:#1f1f1f;border-color:#3a3a3a}
+body.dark .exam-card .ec-t{color:#eee}
+body.dark .exam-card .ec-s{color:#aaa}
+body.dark .exam-vide{background:#1f1f1f;border-color:#444;color:#aaa}
+@media print{#exam-edit-btn{display:none !important}}
 .fb-lg{min-height:50px;padding:12px 22px;font-size:15.5px;font-weight:900}
 .fb-x{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:7px 13px;border:none;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-family:'Barlow',sans-serif;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;flex-shrink:0;-webkit-tap-highlight-color:transparent}
 .fb-x:hover{background:rgba(255,255,255,.28)}
@@ -1107,8 +1123,11 @@ else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; 
 <div class="panel" id="panel-3">
   <div class="sh"><div class="sb"></div><h2>🏅 Accomplissements</h2><span class="hint" id="medailles-hint">Cliquez sur une médaille pour la débloquer ou la retirer</span></div>
   <div id="medailles-cont" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;padding:4px 0 10px"></div>
-  <div style="display:none"><!-- anciennes sections Grades & Compétitions : champs conservés pour les données et le bilan -->
-  <div class="sh"><div class="sb"></div><h2>Examens de grades</h2></div>
+  <div class="admin-only" id="exam-sec" style="display:none">
+    <div class="sh" style="margin-top:14px"><div class="sb"></div><h2>🥋 Passages de grade</h2><span class="hint">Les examens validés dans l'Évaluateur s'inscrivent ici tout seuls</span></div>
+    <div id="exam-cont"></div>
+    <button type="button" class="fb fb-s fb-sm" id="exam-edit-btn" onclick="toggleExamEdit()" style="margin-top:4px">✏️ Corriger à la main</button>
+    <div id="exam-edit" style="display:none;margin-top:10px;overflow-x:auto">
   <table class="dt">
     <thead><tr><th>Session</th><th>Date</th><th>Grade présenté</th><th>Résultat</th><th>Observations</th></tr></thead>
     <tbody>
@@ -1144,6 +1163,9 @@ else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; 
       </tr>
     </tbody>
   </table>
+    </div>
+  </div>
+  <div style="display:none"><!-- ancienne section Compétitions : champs conservés pour les données et le bilan -->
   <div class="sh" style="margin-top:14px"><div class="sb"></div><h2>Compétitions disputées</h2></div>
   <table class="dt">
     <thead><tr><th>Tournoi / Compétition</th><th>Date</th><th>Lieu</th><th>Résultat</th><th>Analyse qualitative</th></tr></thead>
@@ -1393,6 +1415,11 @@ const SIDS=['nom','prenom','ddn','ceinture','licence','poids','categorie','paren
 let curId=null, att=[], tech={}, phys={}, gres={};
 let _loading=false;
 let _dirty=false;            // modifications non sauvegardées en cours
+// Fiche ouverte : ce que cet onglet a lu ou écrit en dernier (pour repérer une modification faite ailleurs)
+let _curRaw=null;            // texte exact du « payload » lu ou écrit par cet onglet
+let _curBase=null;           // la même fiche, en objet
+let _curVu=null;             // dernière version distante déjà prise en compte
+let _curCliche=null;         // contenu du formulaire au chargement / à la dernière sauvegarde
 let _curAccessCode='';       // code de consultation de la fiche active
 let _lastSaveTime=0;         // horodatage de notre dernière écriture Firebase
 let db=null; // Firestore instance
@@ -1773,6 +1800,7 @@ async function fbSave(id, data){
       },
       payload: JSON.stringify(data)
     };
+    if(id===curId){ _curRaw=doc.payload; _curVu=null; }   // avant l'envoi : l'écho de notre propre écriture n'est pas une modification « d'ailleurs »
     await db.collection(GROUPS[curGroup].col).doc(id).set(doc);
     console.log('✅ fbSave OK:', id);
     return true;
@@ -1797,6 +1825,7 @@ async function fbLoad(id){
     const d = doc.data();
     window._familleDoc = d.famille || null;   // objectifs/carnet écrits par la famille (champ séparé)
     if(window._familleDoc){ try{ localStorage.setItem(KS(id)+'_fam', JSON.stringify(d.famille)); }catch(e){} }
+    if(id===curId){ _curRaw=d.payload||null; _curVu=null; }
     // Nouveau format : données complètes dans "payload"
     if(d.payload){
       try{ return JSON.parse(d.payload); }
@@ -1814,6 +1843,46 @@ async function fbDelete(id){
   catch(e){console.error('fbDelete',e);}
 }
 
+// ─ La fiche ouverte a été modifiée ailleurs (ex. : ceinture et examen reportés par l'Évaluateur) ─
+// Sans cela, la fiche restée ouverte ici écraserait ces nouveautés à la prochaine sauvegarde.
+function integrerModifDistante(d){
+  let R; try{ R=JSON.parse(d.payload); }catch(e){ return; }
+  if(!R || typeof R!=='object') return;
+  _curVu=d.payload;
+  if(!_dirty){
+    // rien en cours ici : on réaffiche simplement la fiche à jour
+    _loading=true;
+    try{ window._familleDoc=d.famille||null; apply(R); applyFamille(); }
+    finally{ window._familleDoc=undefined; _loading=false; }
+    _dirty=false; _curRaw=d.payload; _curBase=R;
+    try{ _curCliche=JSON.stringify(collect()); }catch(e){ _curCliche=null; }
+    if(window._ceintureRetablie) markUnsaved(); else setSinf('✓ Fiche mise à jour depuis un autre appareil','ok');
+    return;
+  }
+  // des modifications non sauvegardées sont en cours ici : on reprend seulement la ceinture et les
+  // examens de grades changés ailleurs, sans toucher à ce que l'utilisateur a lui-même modifié
+  const B=_curBase||{}, bf=B.fields||(B.fields={}), rf=R.fields||{};
+  let change=false;
+  ['ceinture','g1d','g1g','g1o','g2d','g2g','g2o','g3d','g3g','g3o'].forEach(function(k){
+    const el=document.getElementById(k); if(!el) return;
+    const rv=(rf[k]==null?'':String(rf[k])), bv=(bf[k]==null?'':String(bf[k]));
+    if(rv===bv) return;                                   // pas changé ailleurs
+    const ici=String(el.value||'');
+    const intact = (k==='ceinture') ? (_normCeinture(ici)===_normCeinture(bv)) : (ici===bv);
+    if(!intact) return;                                   // modifié ici aussi : on garde la saisie de l'utilisateur
+    if(k==='ceinture'){ const o=_optionCeinture(el, rv); if(o) el.value=o.value; else if(!rv) el.value=''; else return; }
+    else el.value=rv;
+    bf[k]=rf[k]; change=true;
+  });
+  const bg=B.gres||(B.gres={}), rg=R.gres||{};
+  ['g1','g2','g3'].forEach(function(g){
+    const rv=rg[g]||null, bv=bg[g]||null;
+    if(rv===bv || (gres[g]||null)!==bv) return;
+    gres[g]=rv; bg[g]=rv; change=true;
+  });
+  if(change){ applyGres(); updateDisplay(); toast('🥋 Passage de grade reçu depuis l\'Évaluateur : ceinture et examen intégrés à la fiche ouverte.'); }
+}
+
 // ─ Écouteur temps réel : toute modif Firebase → mise à jour immédiate ─
 let _unsubscribeList = null; // pour détacher l'écouteur si besoin
 
@@ -1825,8 +1894,11 @@ function startRealtimeSync(){
 
   _unsubscribeList = db.collection(GROUPS[curGroup].col).onSnapshot(snap=>{
     const fbStudents=[];
+    let modifDistante=null;
     snap.forEach(doc=>{
       const d=doc.data();
+      // la fiche ouverte vient d'être modifiée ailleurs (Évaluateur de grades, autre appareil) ?
+      if(doc.id===curId && d.payload && _curRaw!==null && d.payload!==_curRaw && d.payload!==_curVu) modifDistante=d;
       // Miroir local de chaque fiche : stats d'assiduité de la liste et mode hors
       // ligne à jour sur TOUS les appareils, sans devoir ouvrir chaque fiche.
       try{
@@ -1851,6 +1923,7 @@ function startRealtimeSync(){
 
     // Rafraîchir le modal TOUJOURS (ouvert ou pas, pour la prochaine ouverture)
     renderSlist();
+    if(modifDistante && !_loading && !isViewer()){ try{ integrerModifDistante(modifDistante); }catch(e){ console.error('integrerModifDistante', e); } }
 
     // Mettre à jour le badge de l'élève actif UNIQUEMENT si l'utilisateur
     // n'a pas de modifications en cours (évite d'écraser ce qu'il tape).
@@ -2087,6 +2160,7 @@ function toggleR(el){
   const grp=el.dataset.grp,cls=el.dataset.cls;
   document.querySelectorAll(`[data-grp="${grp}"]`).forEach(b=>b.classList.remove('recu','ajourne','refuse'));
   if(gres[grp]!==cls){el.classList.add(cls);gres[grp]=cls;}else{gres[grp]=null;}
+  renderExamens();
   markUnsaved();
 }
 
@@ -2095,6 +2169,36 @@ function applyGres(){
     document.querySelectorAll(`[data-grp="${grp}"]`).forEach(b=>b.classList.remove('recu','ajourne','refuse'));
     if(gres[grp]){const el=document.querySelector(`[data-grp="${grp}"][data-cls="${gres[grp]}"]`);if(el)el.classList.add(gres[grp]);}
   });
+  renderExamens();
+}
+
+// ── Passages de grade : les examens de la fiche, en clair (saisis à la main ou reportés par l'Évaluateur) ──
+function renderExamens(){
+  var c = document.getElementById('exam-cont');
+  if (!c) return;
+  var val = function(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  var lignes = [];
+  ['g1','g2','g3'].forEach(function(g){
+    var l = { d: val(g + 'd'), gr: val(g + 'g'), o: val(g + 'o'), r: gres[g] || '' };
+    if (l.d || l.gr || l.o || l.r) lignes.push(l);
+  });
+  lignes.sort(function(a, b){ return String(b.d).localeCompare(String(a.d)); });   // le plus récent en premier
+  if (!lignes.length){ c.innerHTML = '<div class="exam-vide">Aucun passage de grade enregistré pour le moment.</div>'; return; }
+  var lib = { recu: '✅ Reçu', ajourne: 'Ajourné', refuse: 'Refusé' };
+  c.innerHTML = lignes.map(function(l){
+    var date = /^\d{4}-\d\d-\d\d$/.test(l.d) ? l.d.split('-').reverse().join('/') : (l.d || 'Date non renseignée');
+    var obs = l.o.replace(/\s*—\s*reporté depuis l'Évaluateur\s*$/i, '');
+    return '<div class="exam-card"><div class="ec-m"><div class="ec-t">' + esc(l.gr || 'Grade non renseigné') + '</div>'
+      + '<div class="ec-s">' + esc(date) + (obs ? ' · ' + esc(obs) : '') + '</div></div>'
+      + '<span class="exam-pill ' + (lib[l.r] ? l.r : 'nr') + '">' + (lib[l.r] || 'Résultat non renseigné') + '</span></div>';
+  }).join('');
+}
+function toggleExamEdit(){
+  var z = document.getElementById('exam-edit'), b = document.getElementById('exam-edit-btn');
+  if (!z) return;
+  var ouvrir = z.style.display === 'none';
+  z.style.display = ouvrir ? '' : 'none';
+  if (b) b.textContent = ouvrir ? '▲ Fermer la correction' : '✏️ Corriger à la main';
 }
 
 // ══════════════════════════════════
@@ -2551,6 +2655,8 @@ async function saveData(){
   localStorage.setItem(getGroupKlist(),JSON.stringify(list));
 
   _dirty=false;
+  _curBase=data;
+  try{ _curCliche=JSON.stringify(data); }catch(e){ _curCliche=null; }
   _lastSaveTime=Date.now();
   const now=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   const where=db?(fbOk?'+ Firebase ☁️':'(Firebase HS)'):'navigateur';
@@ -4696,16 +4802,20 @@ async function loadStudent(id){
   // Sauvegarde auto de l'élève actif avant switch (jamais en lecture seule)
   if(!isViewer() && curId&&curId!==id){
     const prev=collect();
-    localStorage.setItem(KS(curId),JSON.stringify(prev));
-    if(db)await fbSave(curId,prev);
-    const list=getList();
-    const entry=list.find(s=>s.id===curId);
-    if(entry){entry.nom=document.getElementById('nom').value;entry.prenom=document.getElementById('prenom').value;entry.ceinture=document.getElementById('ceinture').value;}
-    localStorage.setItem(getGroupKlist(),JSON.stringify(list));
+    // (une fiche simplement consultée n'est pas réécrite : elle n'écrase donc pas ce qui a pu être modifié ailleurs entre-temps)
+    if(_dirty || _curCliche===null || JSON.stringify(prev)!==_curCliche){
+      localStorage.setItem(KS(curId),JSON.stringify(prev));
+      if(db)await fbSave(curId,prev);
+      const list=getList();
+      const entry=list.find(s=>s.id===curId);
+      if(entry){entry.nom=document.getElementById('nom').value;entry.prenom=document.getElementById('prenom').value;entry.ceinture=document.getElementById('ceinture').value;}
+      localStorage.setItem(getGroupKlist(),JSON.stringify(list));
+    }
   }
 
   curId=id;localStorage.setItem(KCUR+'_'+curGroup,id);
   _loading=true;
+  _curRaw=null;_curBase=null;_curVu=null;_curCliche=null;
 
   // Essayer Firebase d'abord, sinon local
   let data=null;
@@ -4736,6 +4846,8 @@ async function loadStudent(id){
   window._familleDoc = undefined;
   _loading=false;
   _dirty=false;
+  _curBase=data;
+  try{ _curCliche=JSON.stringify(collect()); }catch(e){ _curCliche=null; }
   setSinf('✓ Fiche chargée','ok');
   closeModal();
   toast('Fiche chargée : '+dname(id));
@@ -5464,6 +5576,7 @@ async function appInit(){
   setInterval(async()=>{if(curId && _dirty)await saveData();},120000);
 
   document.addEventListener('input',()=>{if(!_loading)markUnsaved();});
+  document.addEventListener('input',(e)=>{ if(e.target && /^g[123][dgo]$/.test(e.target.id||'')) renderExamens(); });
   document.addEventListener('change',()=>{if(!_loading)markUnsaved();});
   // Avertir avant de fermer/recharger si modifications non sauvegardées
   window.addEventListener('beforeunload',function(ev){
