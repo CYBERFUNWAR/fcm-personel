@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Pré-inscription — Club FCM · Full Contact Maximois</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23B3121F'/><text x='32' y='45' font-size='36' text-anchor='middle'>%F0%9F%A5%8A</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{ --red:#7B0000; --gold:#C9A84C; }
   *{ box-sizing:border-box; margin:0; padding:0; }
-  body{ font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif; background:#2B2B2B; min-height:100vh;
+  body{ font-family:'Barlow',-apple-system,'Segoe UI',Roboto,Arial,sans-serif; background:#1a1a1a; color:#222; min-height:100vh;
         display:flex; align-items:flex-start; justify-content:center; padding:18px 12px 40px; }
   .card{ background:#FFFDF8; border-radius:16px; max-width:560px; width:100%; overflow:hidden;
          box-shadow:0 22px 70px rgba(0,0,0,.55); }
@@ -20,15 +23,16 @@
   form{ padding:20px 20px 24px; }
   label{ display:block; font-size:11.5px; font-weight:800; color:var(--red); text-transform:uppercase;
          letter-spacing:.5px; margin:14px 0 5px; }
-  input,select{ width:100%; border:1.5px solid #CCC; border-radius:9px; padding:13px 14px; font-size:17px;
-                background:#fff; outline:none; }
-  input:focus,select:focus{ border-color:var(--gold); }
+  input,select{ width:100%; border:1.5px solid #D9D2C0; border-radius:10px; padding:13px 14px; font-size:17px;
+                background:#fff; outline:none; font-family:inherit; color:#222; }
+  input:focus,select:focus{ border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,.25); }
   .row{ display:flex; gap:10px; } .row>div{ flex:1; }
   .hint{ font-size:11.5px; color:#888; margin-top:4px; line-height:1.45; }
   .consent{ display:flex; gap:10px; align-items:flex-start; margin:18px 0 4px; font-size:12.5px; color:#555; line-height:1.5; }
   .consent input{ width:22px; height:22px; margin-top:1px; flex:none; }
-  button{ width:100%; margin-top:18px; padding:16px; border:none; border-radius:10px; background:var(--gold);
-          color:var(--red); font-size:18px; font-weight:900; letter-spacing:.5px; cursor:pointer; }
+  button{ width:100%; margin-top:18px; padding:16px; border:1.5px solid var(--gold); border-radius:10px; background:var(--gold);
+          color:#3A2C00; font-family:inherit; font-size:18px; font-weight:800; letter-spacing:.3px; cursor:pointer; }
+  button:active{ filter:brightness(.93); }
   button:disabled{ opacity:.55; cursor:wait; }
   .ok{ padding:34px 24px; text-align:center; display:none; }
   .ok .big{ font-size:52px; } .ok h2{ color:#1A7E2E; font-size:21px; margin:10px 0 8px; }
