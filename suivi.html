@@ -2437,6 +2437,54 @@ function collect(){
 var carnet=[];
 var _curPaiements=[]; // journal des paiements de la fiche ouverte (préservé à la sauvegarde)
 var _curRelance=null;
+// ── Ceinture : ne jamais perdre une valeur écrite sous une autre forme ──
+// L'évaluateur de grades a longtemps écrit les demi-ceintures sans espaces
+// (« Jaune-Orange ») alors que la liste attend « Jaune – Orange » : le champ
+// restait vide à l'ouverture de la fiche, puis la ceinture était effacée à la
+// sauvegarde suivante. Ici : on retrouve l'option équivalente, on garde telle
+// quelle une valeur inconnue, et on rétablit une ceinture déjà effacée à
+// partir du dernier examen « reçu » de la fiche.
+function _normCeinture(v){
+  return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function _optionCeinture(sel, v){
+  var cible = _normCeinture(v), trouve = null;
+  if (!cible) return null;
+  Array.prototype.forEach.call(sel.options, function(o){ if (!trouve && o.value && _normCeinture(o.value) === cible) trouve = o; });
+  return trouve;
+}
+function _poserCeinture(data){
+  window._ceintureRetablie = null;
+  var sel = document.getElementById('ceinture');
+  if (!sel) return;
+  // retirer une éventuelle option « hors liste » ajoutée pour la fiche précédente
+  Array.prototype.slice.call(sel.querySelectorAll('option[data-hors-liste]')).forEach(function(o){ o.remove(); });
+  var f = (data && data.fields) || {};
+  var v = String(f.ceinture || '').trim();
+  if (!v){
+    // Ceinture vide : reprendre celle du dernier examen « reçu », si elle correspond à une ceinture de la liste
+    var best = null;
+    ['g1','g2','g3'].forEach(function(g){
+      var grade = String(f[g + 'g'] || '').trim(), res = ((data && data.gres) || {})[g];
+      if (res !== 'recu' || !/^ceinture\s+/i.test(grade)) return;
+      var opt = _optionCeinture(sel, grade.replace(/^ceinture\s+/i, ''));
+      var d = String(f[g + 'd'] || '');
+      if (opt && (!best || d > best.d)) best = { d: d, opt: opt };
+    });
+    if (best){ sel.value = best.opt.value; window._ceintureRetablie = best.opt.value; }
+    else sel.value = '';
+    return;
+  }
+  var o = _optionCeinture(sel, v);
+  if (!o){
+    // valeur inconnue de la liste : on l'affiche et on la conserve plutôt que de la perdre
+    o = document.createElement('option');
+    o.value = v; o.textContent = v; o.setAttribute('data-hors-liste', '1');
+    sel.appendChild(o);
+  }
+  sel.value = o.value;
+}
+
 function apply(data){
   att=new Array(getAttCount()).fill(0);tech={};phys={};gres={};
   carnet = Array.isArray(data.carnet) ? data.carnet.slice() : [];
@@ -2454,6 +2502,7 @@ function apply(data){
         : '';
     });
   }
+  _poserCeinture(data);
   // Charger la photo depuis Firestore/localStorage
   showPhoto(null); // reset d'abord
   fbLoadPhoto(curId);
@@ -4690,6 +4739,12 @@ async function loadStudent(id){
   setSinf('✓ Fiche chargée','ok');
   closeModal();
   toast('Fiche chargée : '+dname(id));
+  if(window._ceintureRetablie && !isViewer()){
+    const _cr=window._ceintureRetablie;
+    markUnsaved(); // sera enregistrée à la prochaine sauvegarde de la fiche
+    setTimeout(function(){ toast('🥋 Ceinture rétablie d\'après l\'examen réussi : '+_cr+' — pensez à sauvegarder.'); }, 3400);
+  }
+  window._ceintureRetablie=null;
 }
 
 function dname(id){const s=getList().find(x=>x.id===id);return s?((s.prenom+' '+s.nom).trim()||'Sans nom'):'?';}
