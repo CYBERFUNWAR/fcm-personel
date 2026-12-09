@@ -1880,7 +1880,15 @@ function integrerModifDistante(d){
     if(rv===bv || (gres[g]||null)!==bv) return;
     gres[g]=rv; bg[g]=rv; change=true;
   });
-  if(change){ applyGres(); updateDisplay(); toast('🥋 Passage de grade reçu depuis l\'Évaluateur : ceinture et examen intégrés à la fiche ouverte.'); }
+  // médaille « Nouvelle ceinture » débloquée (ou retirée) par l'Évaluateur
+  const bm=Array.isArray(B.medailles)?B.medailles:(B.medailles=[]), rm=Array.isArray(R.medailles)?R.medailles:[];
+  const avantM=bm.indexOf('ceinture')>-1, ailleursM=rm.indexOf('ceinture')>-1, iciM=medailles.indexOf('ceinture')>-1;
+  if(ailleursM!==avantM && iciM===avantM){
+    if(ailleursM){ medailles.push('ceinture'); bm.push('ceinture'); }
+    else { medailles.splice(medailles.indexOf('ceinture'),1); bm.splice(bm.indexOf('ceinture'),1); }
+    medailles=_appliquerAuto(medailles, att); renderMedailles(); change=true;
+  }
+  if(change){ applyGres(); updateDisplay(); toast('🥋 Passage de grade reçu depuis l\'Évaluateur : ceinture, examen et médaille intégrés à la fiche ouverte.'); }
 }
 
 // ─ Écouteur temps réel : toute modif Firebase → mise à jour immédiate ─
@@ -2161,6 +2169,11 @@ function toggleR(el){
   document.querySelectorAll(`[data-grp="${grp}"]`).forEach(b=>b.classList.remove('recu','ajourne','refuse'));
   if(gres[grp]!==cls){el.classList.add(cls);gres[grp]=cls;}else{gres[grp]=null;}
   renderExamens();
+  // un examen marqué « Reçu » débloque le défi « Nouvelle ceinture »
+  if(gres[grp]==='recu' && medailles.indexOf('ceinture')===-1){
+    medailles.push('ceinture'); medailles=_appliquerAuto(medailles, att); renderMedailles();
+    toast('🏅 Médaille débloquée : Nouvelle ceinture !');
+  }
   markUnsaved();
 }
 
