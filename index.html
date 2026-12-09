@@ -473,6 +473,39 @@ body.is-viewer .shell{padding-bottom:0}
 .fb-d:hover{background:#FDECEA}
 .fb-ok{background:#E8F5E9;border-color:#1A7E2E;color:#1A5E20}
 .fb-sm{min-height:34px;padding:6px 11px;font-size:12px;border-radius:9px}
+/* Fiche de révision (élève) */
+.rv-btn{flex-direction:column;gap:1px;min-height:52px;font-size:14.5px}
+.rv-btn small{display:block;font-size:11.5px;font-weight:600;opacity:.85}
+.rv-onglets .fq-chip{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-weight:600;line-height:1.2;padding:8px 10px}
+.rv-onglets .fq-chip small{font-size:14px;font-weight:800}
+.rv-bande{display:flex;align-items:center;justify-content:center;border:2px solid #222;border-radius:10px;min-height:62px;margin-bottom:9px}
+.rv-bande div{background:rgba(255,255,255,.95);border-radius:7px;padding:5px 18px;text-align:center;color:#1b1b1b}
+.rv-bande b{display:block;font-size:20px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;line-height:1.1}
+.rv-bande span{font-size:11.5px;font-weight:600;color:#444}
+.rv-intro{font-size:13px;line-height:1.45;color:#444;margin-bottom:9px}
+.rv-tuiles{grid-template-columns:1fr 1fr !important}
+.rv-sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--red,#7B0000);border-bottom:2px solid var(--gold,#C9A84C);padding-bottom:3px;margin:14px 0 8px}
+.rv-sh span{font-size:11.5px;color:#666;letter-spacing:0;text-transform:none;font-weight:600;text-align:right}
+.rv-crit{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.rv-c{border:1.5px solid #EFE8D8;border-radius:9px;padding:7px 10px;background:#fff}
+.rv-c b{display:block;font-size:13.5px;font-weight:700;line-height:1.2;color:#222}
+.rv-c span{display:block;font-size:12px;color:#666;line-height:1.3;margin-top:2px}
+.rv-puces{display:flex;flex-wrap:wrap;gap:6px}
+.rv-puces span{border:1.5px solid #EFE8D8;background:#fff;border-radius:16px;padding:5px 12px;font-size:12.5px;font-weight:600;color:#222}
+.rv-q{border:1.5px solid #EFE8D8;border-left:4px solid var(--gold,#C9A84C);border-radius:9px;padding:8px 11px;margin-bottom:6px;background:#fff}
+.rv-q b{display:block;font-size:13.5px;font-weight:700;color:#222}
+.rv-q p{margin:3px 0 0;font-size:13px;line-height:1.45;color:#333}
+.rv-notes{display:flex;gap:6px}
+.rv-notes div{flex:1;border-radius:8px;padding:6px 4px;text-align:center;font-weight:700;font-size:11.5px;line-height:1.2}
+.rv-notes b{display:block;font-size:17px;font-weight:800}
+@media (max-width:560px){.rv-crit{grid-template-columns:1fr}}
+body.dark .rv-c,body.dark .rv-q,body.dark .rv-puces span{background:#262626;border-color:#3a3a3a}
+body.dark .rv-q{border-left-color:var(--gold,#C9A84C)}
+body.dark .rv-c b,body.dark .rv-q b,body.dark .rv-puces span{color:#eee}
+body.dark .rv-c span,body.dark .rv-q p,body.dark .rv-intro,body.dark .rv-sh span{color:#bbb}
+body.dark .rv-sh{color:#E8C96A}
+body.dark .rv-bande{border-color:#888}
+@media print{#revision-wrap,#revision-btn{display:none !important}}
 /* Fréquentation (admin) */
 .fq-win{background:#FFFDF8;border-radius:16px;max-width:860px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 26px 80px rgba(0,0,0,.55);color:#222}
 .fq-body{overflow-y:auto;flex:1;padding:14px 18px}
@@ -1003,6 +1036,7 @@ else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; 
 <div class="panel active" id="panel-0">
 <div id="annonces-fam" style="display:none;margin-bottom:14px"></div>
 <div id="modif-banner" style="display:none"></div>
+<div id="revision-wrap" style="display:none;margin-bottom:10px"><button type="button" class="fb fb-p rv-btn" id="revision-btn-haut" onclick="openRevision()" style="width:100%">📖 Ma fiche de révision</button></div>
 <div id="modif-demande-wrap" style="display:none;margin-bottom:14px"><button class="fb fb-s" onclick="openDemandeModif()" style="width:100%">✏️ Demander une correction des informations</button></div>
   <style>@media print{ #alerte-decrochage{ display:none !important } }</style>
   <div id="alerte-decrochage" style="display:none;margin-bottom:10px;padding:10px 14px;border:2px solid #E65100;background:#FFF3E0;border-radius:10px;font-size:13px;font-weight:700;color:#B34700"></div>
@@ -1164,6 +1198,7 @@ else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; 
   <div id="exam-sec" style="display:none">
     <div class="sh" style="margin-top:14px"><div class="sb"></div><h2>🥋 Passages de grade</h2><span class="hint admin-only" style="display:none">Les examens validés dans l'Évaluateur s'inscrivent ici tout seuls</span></div>
     <div id="exam-cont"></div>
+    <button type="button" class="fb fb-p fb-sm" id="revision-btn" onclick="openRevision()" style="margin:2px 6px 6px 0;display:none">📖 Fiche de révision</button>
     <button type="button" class="fb fb-s fb-sm admin-only" id="exam-edit-btn" onclick="toggleExamEdit()" style="margin-top:4px;display:none">✏️ Corriger à la main</button>
     <div id="exam-edit" style="display:none;margin-top:10px;overflow-x:auto">
   <table class="dt">
@@ -2231,6 +2266,7 @@ function renderExamens(){
   var adm = (typeof isAdmin === 'function' && isAdmin()), fam = (typeof isViewer === 'function' && isViewer());
   var sec = document.getElementById('exam-sec');
   if (sec) sec.style.display = (adm || fam) ? '' : 'none';
+  try{ majBoutonRevision(); }catch(e){}
   var val = function(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
   var lignes = [];
   ['g1','g2','g3'].forEach(function(g){
@@ -3569,6 +3605,102 @@ function gestionGo(action){
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeGestion(); });
 
 
+
+/*REVISION-DEBUT — généré depuis les barèmes de l'Évaluateur, ne pas modifier à la main*/
+var REVISION = {"notes":["Non acquis","En cours","Acquis","Maîtrisé"],"ceintures":[{"nom":"Blanche – Jaune","kyu":"6e Kyu (intermédiaire)","demi":true,"seuil":55,"c1":"#FFFFFF","c2":"#FFD700","technique":[["Garde / Déplacements","Équilibre stable, gestion de la distance et mi-distance."],["Coups de poing directs","Directs avant/arrière sur corps et face."],["Coup de pied de face","Exécution propre du coup de pied de face (corps et face)."],["Coup de pied circulaire — niveau moyen","Coup de pied circulaire au niveau moyen (corps)."],["Liaisons 2-3 coups","Liaisons à 2 coups maîtrisées, début des liaisons à 3 coups."],["Variété entre les 4 membres","Commencer à alterner poings et pieds sur les 4 membres."]],"assaut":[],"physique":[],"theorie":[["Nommer les techniques de la ceinture blanche-jaune","Direct avant/arrière, coup de pied de face, coup de pied circulaire niveau moyen."],["Citer les couleurs de ceintures dans l'ordre","Blanche → Blanche-Jaune → Jaune → Jaune-Orange → Orange → Orange-Verte → Verte → Verte-Bleue → Bleue → Bleue-Marron → Marron → Noire."],["Distinguer attaque directe / attaque circulaire","Directe : trajectoire en ligne droite (ex : direct, coup de pied de face). Circulaire : trajectoire en arc (ex : coup de pied circulaire)."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Jaune","kyu":"6e Kyu","demi":false,"seuil":65,"c1":"#FFD700","c2":"","technique":[["Garde / Déplacements","Équilibre en garde. Distance et mi-distance."],["Coups de poing directs (avant/arrière)","En ligne droite sur corps et face, des deux bras."],["Coup de pied de face (avant/arrière)","Coup de pied direct sur corps et face, des 2 jambes."],["Coup de pied circulaire — niveau moyen","Jambe avant et jambe arrière, au niveau moyen (corps)."],["Liaisons 3 coups","Poing/pied et pied/poing avec les 4 membres."],["Esquives avec déplacement","Sur attaques directes et circulaires, en se déplaçant."],["Variété des 4 membres","Varier les techniques directes sur les 4 membres."]],"assaut":[],"physique":[],"theorie":[["Définir les techniques de la ceinture jaune","Coup de pied circulaire niveau moyen : trajectoire en arc, au niveau du corps. Liaisons : enchaînements de plusieurs coups. Esquives avec déplacement : éviter une attaque en se déplaçant."],["Quels sont les deux niveaux de frappe ?","Niveau moyen : le corps. Niveau haut : le visage."],["Règles de base de la compétition","Cibles autorisées : corps et face. Protections obligatoires : gants, protège-tibia, protège-dents, coquille. Interdit : coups en dessous de la ceinture, nuque, arrière de la tête."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Jaune – Orange","kyu":"5e Kyu (intermédiaire)","demi":true,"seuil":55,"c1":"#FFD700","c2":"#FF8C00","technique":[["Coups de poing — directs consolidés + crochets/uppercut","Directs maîtrisés. Introduction des crochets avant/arrière et de l'uppercut avant/arrière (corps et face)."],["Coups de pied directs — face + côté + retombant","Coup de pied de face consolidé. Introduction du coup de pied de côté et du coup de pied retombant."],["Coups de pied circulaires — niveau moyen + niveau haut","Circulaire niveau moyen consolidé. Introduction du circulaire niveau haut (visage)."],["Liaisons 3 coups maîtrisées","Enchaînements fluides poing/pied et pied/poing."],["Introduction liaisons 4 coups","Premiers enchaînements à 4 coups."],["Esquives — sur place et avec déplacement","Introduction des esquives sur place. Esquives avec déplacement consolidées."],["Décalages latéraux","Déplacements latéraux en restant en garde."],["Introduction balayage du pied","Premier contact avec le balayage du pied."],["Riposte / remise simple (1 coup)","Donner 1 coup à la suite d'une attaque reçue."],["Début de contre-attaque","Contre-attaque simple sur attaque directe."],["Changement de rythme","Varier le rythme des déplacements et des attaques."]],"assaut":[],"physique":[],"theorie":[["Lexique complet des ceintures blanche-jaune et jaune","Directs, coup de pied de face, coup de pied circulaire niveau moyen, esquives avec déplacement."],["Les 3 distances de combat","Longue distance : coups de pied de face/côté/circulaire. Mi-distance : coups de poing longs + coups de pied courts. Courte distance : uppercuts, crochets courts."],["Qu'est-ce qu'une parade ?","Une parade est une déviation de l'attaque adverse grâce à un mouvement défensif."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Orange","kyu":"5e Kyu","demi":false,"seuil":65,"c1":"#FF8C00","c2":"","technique":[["Garde / Changements de rythme","Varier le rythme. Approche de la courte distance."],["Coups de poing — tous types maîtrisés","Directs, crochets, uppercuts sur les 2 membres."],["Coup de pied de face / côté (consolidation)","Exécution propre et puissante sur les 2 jambes."],["Coups de pied circulaires (consolidation)","Circulaire aux deux niveaux (moyen + haut)."],["Balayage du pied","Balayage simple contrôlé."],["Liaisons 4 coups","Enchaînements poing/pied, pied/poing avec les 4 membres."],["Esquives / Parades sur 2 coups adverses","Parer et esquiver des attaques enchaînées à 2 coups."],["Décalages défensifs + début offensifs","Décalages défensifs consolidés, premiers décalages offensifs."],["Ripostes / remises (2 coups)","Enchaîner 2 coups à la suite d'une attaque reçue."],["Contre-attaques simples","Contre-attaque sur une attaque simple adverse."],["Précision sur tous les niveaux","Toucher de façon contrôlée au niveau moyen et au niveau haut."]],"assaut":["Contrôle des coups","Protection / Garde","Technique utilisée","Gestion de la distance","Fluidité / Enchaînements 4 coups","Attitude / Salut / Fair-play"],"physique":[],"theorie":[["Lexique complet des niveaux précédents","Nommer et définir toutes les techniques vues en blanche-jaune, jaune et jaune-orange. Savoir les classer en directes ou circulaires."],["Règles de sécurité en assaut","Protections obligatoires, contrôle obligatoire, arrêt sur appel arbitre, zones interdites (nuque, arrière tête, zones basses)."],["Différence entre riposte (ou remise) et contre-attaque","Riposte ou remise : attaque donnée à la suite d'une attaque reçue. Contre-attaque : attaque effectuée en même temps que l'attaque reçue."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Orange – Verte","kyu":"4e Kyu (intermédiaire)","demi":true,"seuil":55,"c1":"#FF8C00","c2":"#228B22","technique":[["Corde à sauter (1 min 30)","Sans interruption."],["Shadow défensif (1 round × 2 min)","Shadow à dominante défensive."],["Sac — technique sans puissance (1 round)","Travail technique contrôlé."],["Coups de poing enchaînés — tous types","Maîtrise complète de tous les enchaînements de poings."],["Coups de pied de base consolidés","Face, côté, retombant + circulaire niveau moyen/haut."],["Balayage du pied consolidé","Balayage avec contrôle et efficacité."],["Liaisons 4 coups maîtrisées","Fluidité des enchaînements à 4 coups."],["Esquives / Parades sur 2-3 coups","Parer et esquiver sur attaques enchaînées."],["Décalages offensifs et défensifs","Utiliser les décalages dans les deux sens."]],"assaut":["Contrôle des coups","Organisation défensive","Technique utilisée","Gestion des distances","Fluidité / Enchaînements","Attitude / Salut / Fair-play"],"physique":[],"theorie":[["Lexique complet (orange + niveaux précédents)","Nommer toutes les techniques vues jusqu'à la ceinture orange inclus."],["Notions de stratégie défensive","Choisir sa défense selon l'attaque adverse : parade si attaque puissante, esquive si attaque rapide, contre si l'adversaire est engagé."],["Règles d'assaut et de compétition","Système de rounds, rôle de l'arbitre (arrêt, avertissement, disqualification), victoire aux points ou abandon. Pas de KO en assaut."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Verte","kyu":"4e Kyu","demi":false,"seuil":65,"c1":"#228B22","c2":"","technique":[["Corde à sauter (2 min)","2 min sans interruption."],["Shadow défensif (2 rounds × 2 min)","Shadow à dominante défensive."],["Sac sans puissance (2 rounds)","Travail technique contrôlé."],["Garde / Changements de rythme","Varier le rythme. Boxer à courte distance."],["Coups de poing enchaînés — tous types","Enchaîner tous les types de coups de poing."],["Coups de pied de base + balayage","Face, côté, retombant, circulaire niveau moyen/haut, balayage."],["Liaisons 4 coups","Poing/pied et pied/poing avec les 4 membres."],["Esquives / Parades sur 2-3 coups adverses","Parer et esquiver sur attaques enchaînées."],["Décalages offensifs et défensifs","Décalages dans les deux sens."],["Ripostes / remises sur 2 coups adverses","Riposter après 2 coups adverses."],["Contre-attaques sur 2 coups","Contre-attaque sur attaque adverse de 2 coups."],["Gestion des cordes / limites","Surprendre l'adversaire en jouant les limites."],["Précision tous niveaux + intro tournés/sautés","Toucher précis. Introduction aux techniques avancées."]],"assaut":["Contrôle des coups","Organisation défensive diversifiée","Technique utilisée","Gestion des distances","Fluidité / Enchaînements 4 coups","Attitude / Salut / Fair-play"],"physique":[],"theorie":[["Lexique complet des techniques défensives","Blocage, parade, esquive sur place, esquive avec déplacement, décalage latéral, débordement, contre-attaque."],["Stratégie défensive et anticipation","Lire les signaux de l'adversaire (regard, placement du pied, épaule) pour anticiper l'attaque avant qu'elle parte. Choisir la défense adaptée."],["Règles d'assaut et de compétition","Rounds, arbitrage (arrêt, avertissement, disqualification), victoire aux points. Rôle arbitre central et juges latéraux."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Verte – Bleue","kyu":"3e Kyu (intermédiaire)","demi":true,"seuil":55,"c1":"#228B22","c2":"#1565C0","technique":[["Corde avec changements de rythme (2 min 30)","Variations de rythme soutenues."],["Shadow offensif (2 rounds × 2 min)","Shadow à dominante offensive."],["Sac — montée en vitesse (2 rounds)","Augmentation de la vitesse d'exécution."],["Adaptation de la garde selon l'adversaire","Modifier la garde en cours d'assaut."],["Gestion de 2 distances dans un enchaînement","Boxer sur 2 distances différentes dans un même enchaînement."],["Combinaisons de poings pendant l'attaque adverse","Enchaîner plusieurs poings lors d'une entrée."],["Techniques tournées / sautées (1 ou 2)","Exécuter proprement 1 ou 2 techniques avancées."],["Combinaison parade + esquive","Enchaîner une parade et une esquive dans le même mouvement."],["Débordements défensifs","Utiliser les débordements pour éviter les attaques."],["Introduction coups d'arrêt","Stopper l'adversaire dans son initiative."],["Introduction coup de pied chassé (avant/arrière)","Trajectoire en demi-lune intérieure ou extérieure."],["Introduction coup de pied revers (avant/arrière)","Coup de pied en arc horizontal, retour vers la cible."]],"assaut":["Diversification offensive (début)","Technique maîtrisée","Gestion des distances","Condition physique (3 rounds)","Attitude / Salut / Fair-play"],"physique":[],"theorie":[["Définir les nouvelles techniques de la verte-bleue","Coup de pied chassé : trajectoire en demi-lune intérieure ou extérieure. Coup de pied revers : arc horizontal avec retour vers la cible. Coup d'arrêt : stopper l'adversaire dans son initiative."],["Notions de tactique offensive","Distance : choisir le bon moment pour entrer. Timing : frapper quand l'adversaire est engagé ou déséquilibré."],["Qu'est-ce qui fait marquer un point ?","Un coup contrôlé, technique, porté avec efficacité sur une cible autorisée."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Bleue","kyu":"3e Kyu","demi":false,"seuil":65,"c1":"#1565C0","c2":"","technique":[["Corde avec changements de rythme (3 min)","Variations soutenues pendant 3 min."],["Shadow offensif (3 rounds × 2 min)","Shadow à dominante offensive."],["Sac haute vitesse (3 rounds)","Sac à haute vitesse d'exécution."],["Garde / Déplacements adaptables","Modifier garde et déplacements en cours d'assaut."],["Gestion des 3 distances","Boxer sur les 3 distances dans un même enchaînement."],["Combinaisons de poings en contre","Enchaîner plusieurs poings pendant l'attaque adverse."],["Techniques tournées / sautées maîtrisées","Combiner des techniques avancées de jambes."],["Liaisons poing/pied/poing et pied/poing/pied","Enchaînements alternés complexes."],["Combinaison parade + esquive dans l'enchaînement","Défenses combinées dans la même séquence."],["Débordements offensifs et défensifs","Débordements dans les deux sens."],["Ripostes / remises sur attaques complexes","Riposter sur une attaque complexe adverse."],["Coups d'arrêt","Stopper l'adversaire dans son action."],["Feintes (toutes formes)","Feintes de coups, de corps, de cibles."],["Coup de pied chassé + revers maîtrisés","Chassé et revers exécutés avec puissance et contrôle."],["Rôle de cadreur / sortie de cadrage","Tenir le cadrage et en sortir lors de l'assaut."]],"assaut":["Diversification offensive","Utilisation des feintes","Technique complexe maîtrisée","Corps à corps (courte distance)","Condition physique (3 rounds complets)","Attitude / Salut / Fair-play"],"physique":["3 rounds assaut en conditions réelles (2 min / 1 min repos)"],"theorie":[["Règlement complet des compétitions (assaut et combat)","Assaut : contact contrôlé, pas de KO, victoire aux points. Combat : contact réel autorisé, KO possible selon catégorie. Même règles de cibles et zones interdites."],["Comment les juges rendent-ils la décision ?","3 juges indépendants. Ils jugent l'efficacité technique, le contrôle, les cibles autorisées atteintes et le déséquilibre de l'adversaire touché. Décision à la majorité (2 juges sur 3) ; avantage possible en cas d'égalité."],["Catégories de poids et règles de sécurité","Séparation par tranches de poids pour garantir l'équité. Chez les mineurs : protections renforcées, arbitrage strict, contact plus contrôlé."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Bleue – Marron","kyu":"2e Kyu (intermédiaire)","demi":true,"seuil":55,"c1":"#1565C0","c2":"#6D3B19","technique":[["Corde avec variations de style (3 min)","Variations de rythme et de style soutenues."],["Shadow — techniques sautées / tournées enchaînées","Shadow intégrant des techniques avancées enchaînées."],["Sac haute vitesse + techniques tournantes","Techniques complexes à haute vitesse."],["Introduction anticipation guettée","Commencer à lire et analyser l'adversaire avant d'agir."],["Adaptation garde / déplacements selon l'adversaire","Réajuster sa boxe en fonction du style adverse."],["Gestion opportuniste des 3 distances","Boxer à la bonne distance au bon moment."],["Attaques selon les opportunités créées","Frapper selon les ouvertures, pas au hasard."],["Alternance parades + esquives en réaction","Combiner les défenses en réponse à l'attaque adverse."],["Débordements intérieur / extérieur","Débordements des deux côtés selon la situation."],["Introduction ripostes / remises multi-coups","Riposter avec plusieurs coups en combinant."]],"assaut":["Anticipation et lecture de l'adversaire","Maîtrise des contre-attaques","Diversification offensive / défensive","Techniques complexes contrôlées","Condition physique (3 rounds)","Attitude / Salut / Fair-play"],"physique":["3 rounds combat en conditions réelles (2 min / 1 min repos)"],"theorie":[["Règles de jugement et arbitrage","Critères de points : technique, contrôle, cible autorisée. Avertissements : faute légère (avertissement), faute grave (point retiré), répétée (disqualification)."],["Tactiques offensives et défensives avancées","Offensive : pression constante, feintes enchaînées, variation de rythme. Défensive : neutralisation, contre-attaque, sortie de cadrage, coup d'arrêt."],["Gestion du combat : rounds, stratégie, adaptation","Analyser chaque round. Si on mène : gérer le score. Si on est mené : prendre des risques calculés. Gérer son effort pour ne pas se vider en début de combat."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]},{"nom":"Marron","kyu":"2e Kyu","demi":false,"seuil":70,"c1":"#6D3B19","c2":"","technique":[["Corde + Shadow avancé + Sac tournantes","Variations, sautées/tournées, haute vitesse et complexes."],["Anticipation guettée","Lire et analyser l'adversaire avant d'agir."],["Garde / Déplacements adaptés à l'adversaire","Réajuster sa boxe en permanence."],["Gestion opportuniste des distances","Boxer à la bonne distance au bon moment."],["Coups de poing selon les opportunités créées","Poings selon les ouvertures."],["Coups de pied selon les opportunités créées","Tous les coups de pied selon les ouvertures."],["Liaisons poing/pied/poing opportunes","Enchaînements complexes adaptés à la situation."],["Alternance parades + esquives en réaction","Combiner les défenses selon l'attaque adverse."],["Débordements intérieur / extérieur","Les deux côtés de façon opportune."],["Ripostes / remises multi-coups","Ripostes enchaînées en combinant avec la boxe adverse."],["Contre-attaques / Neutralisation","Contrer et neutraliser la boxe adverse."],["Feintes pour créer des opportunités","Perturber et surprendre l'adversaire."],["Gestion stratégique de l'espace","Utiliser l'espace de façon stratégique."],["Techniques complexes haute vitesse contrôlées","Toutes les techniques de façon opportune et précise."]],"assaut":["Anticipation et adaptation en temps réel","Maîtrise des contre-attaques","Diversification offensive / défensive","Techniques complexes maîtrisées","Condition physique (3 rounds complets)","Attitude / Salut / Fair-play"],"physique":["3 rounds combat en conditions réelles (2 min / 1 min repos)"],"theorie":[["Règles de jugement et arbitrage (assaut et combat)","Maîtrise complète : critères de points, situations particulières (égalité, avertissements cumulés, disqualification, abandon, blessure)."],["Tactiques offensives et défensives avancées","Lire les failles récurrentes de l'adversaire et les exploiter. Varier les schémas pour être imprévisible. Adapter son style en cours de combat."],["Gestion globale du combat","Vision sur l'ensemble des rounds. Gestion émotionnelle (ne pas se précipiter après un point encaissé). Savoir à quel moment prendre ou gérer un risque."],["Quels sont les fondamentaux du full contact ?","Toucher sans se faire toucher, sur une surface délimitée sur un temps limité."]]}]};
+/*REVISION-FIN*/
+
+// ══════════════════════════════════════════════════════════════
+//  📖 FICHE DE RÉVISION — l'élève consulte ce qui est demandé pour
+//  sa ceinture actuelle et pour la suivante (jamais les autres)
+// ══════════════════════════════════════════════════════════════
+// Renvoie { actuelle: index ou null, suivante: index ou null } d'après la ceinture de la fiche ouverte
+function _revCeintures(){
+  if (typeof REVISION === 'undefined' || !REVISION || !REVISION.ceintures) return { actuelle: null, suivante: null };
+  var el = document.getElementById('ceinture');
+  var v = _normCeinture(el ? el.value : '');
+  var L = REVISION.ceintures, idx = -2, i;
+  for (i = 0; i < L.length; i++){ if (_normCeinture(L[i].nom) === v) { idx = i; break; } }
+  if (idx === -2 && (v === '' || v === 'blanche')) idx = -1;          // ceinture blanche (ou non renseignée) : elle prépare la première
+  if (idx === -2) return { actuelle: null, suivante: null };            // au-delà des fiches (Marron – Noire, Noire…)
+  return { actuelle: idx >= 0 ? idx : null, suivante: idx + 1 < L.length ? idx + 1 : null };
+}
+// Les boutons d'accès : en haut de la fiche pour l'élève, dans « Passages de grade » pour l'élève et l'administrateur
+function majBoutonRevision(){
+  var r = _revCeintures(), dispo = (r.actuelle !== null || r.suivante !== null) && !!curId;
+  var adm = (typeof isAdmin === 'function' && isAdmin()), fam = (typeof isViewer === 'function' && isViewer());
+  var haut = document.getElementById('revision-wrap'), bh = document.getElementById('revision-btn-haut'), bs = document.getElementById('revision-btn');
+  if (haut) haut.style.display = (dispo && fam) ? '' : 'none';
+  if (bs) bs.style.display = (dispo && (adm || fam)) ? '' : 'none';
+  if (bh && dispo){
+    var cible = r.suivante !== null ? REVISION.ceintures[r.suivante].nom : REVISION.ceintures[r.actuelle].nom;
+    bh.innerHTML = '📖 Ma fiche de révision<small>' + (r.suivante !== null ? 'Prochain passage : ' : 'Ma ceinture : ') + esc(cible) + '</small>';
+  }
+}
+var _rev = { onglet: 's' };
+function openRevision(){
+  var r = _revCeintures();
+  if (r.actuelle === null && r.suivante === null){ toast('Pas de fiche de révision pour cette ceinture.'); return; }
+  if (typeof isAdmin === 'function' && typeof isViewer === 'function' && !isAdmin() && !isViewer()) return;
+  _rev.onglet = r.suivante !== null ? 's' : 'a';
+  renderRevision();
+}
+function closeRevision(){ var o = document.getElementById('rev-ov'); if (o) o.remove(); }
+function revOnglet(x){ _rev.onglet = x; renderRevision(); }
+function renderRevision(){
+  closeRevision();
+  var r = _revCeintures();
+  if (r.actuelle === null && r.suivante === null) return;
+  if (_rev.onglet === 's' && r.suivante === null) _rev.onglet = 'a';
+  if (_rev.onglet === 'a' && r.actuelle === null) _rev.onglet = 's';
+  var prochain = _rev.onglet === 's';
+  var c = REVISION.ceintures[prochain ? r.suivante : r.actuelle];
+  var fond = c.c2 ? 'linear-gradient(90deg,' + c.c1 + ' 50%,' + c.c2 + ' 50%)' : c.c1;
+  var nb = c.technique.length + c.assaut.length + c.theorie.length;
+  var coul = ['#FCE7E7;color:#9B1C1C', '#FEF6D9;color:#92400E', '#E2F1D4;color:#3F6212', '#D2EDE9;color:#115E59'];
+  var ov = document.createElement('div');
+  ov.id = 'rev-ov';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px';
+  var h = '<div class="fq-win" style="max-width:720px">'
+    + '<div class="w-hd" style="background:var(--red,#7B0000);color:#fff;padding:13px 18px;display:flex;align-items:center;gap:10px">'
+    +   '<div style="font-weight:900;font-size:16px">📖 Fiche de révision</div><button class="fb-x" onclick="closeRevision()">Fermer ✕</button></div>'
+    + '<div class="fq-body">';
+  if (r.actuelle !== null && r.suivante !== null){
+    h += '<div class="fq-chips rv-onglets">'
+      + '<button class="fq-chip' + (prochain ? ' on' : '') + '" onclick="revOnglet(\'s\')">Prochain passage<small>' + esc(REVISION.ceintures[r.suivante].nom) + '</small></button>'
+      + '<button class="fq-chip' + (!prochain ? ' on' : '') + '" onclick="revOnglet(\'a\')">Ma ceinture<small>' + esc(REVISION.ceintures[r.actuelle].nom) + '</small></button>'
+      + '</div>';
+  }
+  h += '<div class="rv-bande" style="background:' + fond + '"><div><b>' + esc(c.nom) + '</b><span>' + esc(c.kyu) + (c.demi ? ' · demi-grade' : '') + '</span></div></div>'
+    + '<div class="rv-intro">' + (prochain
+        ? 'Ce qui est demandé pour <b>passer la ceinture ' + esc(c.nom) + '</b>.'
+        : (r.suivante === null
+            ? 'Ce qui a été demandé pour <b>obtenir la ceinture ' + esc(c.nom) + '</b>. Le passage suivant se prépare directement avec le professeur.'
+            : 'Ce qui a été demandé pour <b>obtenir la ceinture ' + esc(c.nom) + '</b> : la base à garder pour le passage suivant.'))
+    + '</div>'
+    + '<div class="fq-tiles rv-tuiles"><div class="fq-tile"><small>Score à atteindre</small><b>' + c.seuil + ' %</b></div>'
+    + '<div class="fq-tile"><small>Ce qui est noté</small><b>' + nb + ' critères</b></div></div>'
+    + '<div class="rv-sh">Technique<span>' + c.technique.length + ' critères, à montrer</span></div>'
+    + '<div class="rv-crit">' + c.technique.map(function(t){ return '<div class="rv-c"><b>' + esc(t[0]) + '</b>' + (t[1] ? '<span>' + esc(t[1]) + '</span>' : '') + '</div>'; }).join('') + '</div>';
+  if (c.assaut.length){
+    h += '<div class="rv-sh">Assaut / opposition<span>' + c.assaut.length + ' critères, observés en assaut</span></div>'
+      + '<div class="rv-puces">' + c.assaut.map(function(a){ return '<span>' + esc(a) + '</span>'; }).join('') + '</div>';
+  }
+  if (c.physique.length){
+    h += '<div class="rv-sh">Épreuve physique<span>à réaliser le jour de l\'examen</span></div>'
+      + '<div class="rv-puces">' + c.physique.map(function(p){ return '<span>' + esc(p) + '</span>'; }).join('') + '</div>';
+  }
+  h += '<div class="rv-sh">Théorie<span>' + c.theorie.length + ' questions posées à l\'oral</span></div>'
+    + c.theorie.map(function(t){ return '<div class="rv-q"><b>' + esc(t[0]) + '</b><p>' + esc(t[1]) + '</p></div>'; }).join('')
+    + '<div class="rv-sh">La notation<span>chaque critère est noté de 0 à 3</span></div>'
+    + '<div class="rv-notes">' + REVISION.notes.map(function(n, i){ return '<div style="background:' + coul[i] + '"><b>' + i + '</b>' + esc(n) + '</div>'; }).join('') + '</div>'
+    + '<div class="rv-intro" style="margin-top:8px">Le score est le total des points obtenus sur le maximum possible. La décision est rendue par l\'examinateur.</div>'
+    + '</div></div>';
+  ov.innerHTML = h;
+  ov.addEventListener('click', function(e){ if (e.target === ov) closeRevision(); });
+  document.body.appendChild(ov);
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeRevision(); });
 
 // ══════════════════════════════════════════════════════════════
 //  📈 FRÉQUENTATION (administrateur) — présents à chaque séance,
