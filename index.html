@@ -473,6 +473,20 @@ body.is-viewer .shell{padding-bottom:0}
 .fb-d:hover{background:#FDECEA}
 .fb-ok{background:#E8F5E9;border-color:#1A7E2E;color:#1A5E20}
 .fb-sm{min-height:34px;padding:6px 11px;font-size:12px;border-radius:9px}
+/* Défis : choix du défi avec sa description */
+.df-choix{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-family:inherit;border:1.5px solid var(--gold,#C9A84C);border-radius:10px;padding:9px 12px;background:#fff;cursor:pointer;color:#222;min-height:52px}
+.df-ico{font-size:24px;line-height:1;flex-shrink:0;width:30px;text-align:center}
+.df-txt{flex:1;min-width:0;display:block}
+.df-txt b{display:block;font-size:15px;font-weight:800;line-height:1.2;color:#222}
+.df-txt small{display:block;font-size:12.5px;font-weight:500;color:#6B5A1E;line-height:1.3;margin-top:2px}
+.df-chg{flex-shrink:0;font-size:12px;font-weight:800;color:var(--red,#7B0000);border:1.5px solid var(--gold,#C9A84C);border-radius:8px;padding:6px 9px;white-space:nowrap}
+.df-liste{position:absolute;inset:0;z-index:5;background:#FFFDF8;display:flex;flex-direction:column}
+.df-rows{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px}
+.df-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-family:inherit;background:#fff;border:1.5px solid #EFE8D8;border-radius:10px;padding:9px 12px;margin-bottom:6px;cursor:pointer;color:#222;min-height:54px}
+.df-row.on{border-color:var(--gold,#C9A84C);background:#FBF4E2}
+.df-row .df-txt small{color:#666}
+.df-ok{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:#1A7E2E;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px}
+.df-note{font-size:12px;color:#888;text-align:center;padding:6px 8px 2px;line-height:1.4}
 /* Fiche de révision (élève) */
 .rv-btn{flex-direction:column;gap:1px;min-height:52px;font-size:14.5px}
 .rv-btn small{display:block;font-size:11.5px;font-weight:600;opacity:.85}
@@ -2483,21 +2497,17 @@ function openDefis(){
   _defis.list = list.slice().sort(triCeintureAlpha);
   var manuelles = MEDAILLES.filter(function(m){ return !m.auto; });
   _defis.medaille = manuelles[0].id;
-  var opts = manuelles.map(function(m){
-    return '<option value="' + m.id + '">' + m.ico + ' ' + m.titre + '</option>';
-  }).join('');
   var ov = document.createElement('div');
   ov.id = 'defis-ov';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99997;display:flex;align-items:center;justify-content:center;padding:6px';
-  ov.innerHTML = '<div style="background:#FFFDF8;border-radius:16px;max-width:980px;width:100%;height:96vh;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 26px 80px rgba(0,0,0,.55)">'
+  ov.innerHTML = '<div id="defis-win" style="position:relative;background:#FFFDF8;border-radius:16px;max-width:980px;width:100%;height:96vh;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 26px 80px rgba(0,0,0,.55)">'
     + '<div class="w-hd" style="background:#7B0000;color:#fff;padding:11px 16px;font-weight:900;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
     +   '<span>🏅 Défis — ' + ((GROUPS[curGroup] && GROUPS[curGroup].label) || '') + '</span>'
     +   '<span id="defis-count" style="font-size:12.5px;background:rgba(255,255,255,.15);border-radius:8px;padding:4px 10px"></span>'
     +   '<button class="fb-x" onclick="closeDefis()">Fermer ✕</button>'
     + '</div>'
     + '<div style="padding:9px 14px;border-bottom:1px solid #EFE8D8;background:#FBF7EC">'
-    +   '<select id="defis-sel" onchange="defisChangerMedaille()" style="width:100%;border:1.5px solid var(--gold,#C9A84C);border-radius:9px;padding:11px 12px;font-size:15px;font-weight:700;background:#fff">' + opts + '</select>'
-    +   '<div id="defis-desc" style="font-size:12px;color:#8A6A00;margin-top:6px"></div>'
+    +   '<button type="button" id="defis-choix" class="df-choix" onclick="defisOuvrirListe()" aria-label="Choisir le défi"></button>'
     + '</div>'
     + '<div id="defis-grid" style="flex:1;overflow-y:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));grid-auto-rows:max-content;align-items:start;gap:10px"></div>'
     + '<div style="border-top:1px solid #EEE;padding:10px 14px;background:#FBF7EC;display:flex;gap:8px;justify-content:flex-end">'
@@ -2521,19 +2531,41 @@ function defisChargerEtats(){
     _defis.sel[s.id] = has;
   });
 }
-function defisChangerMedaille(){
-  var sel = document.getElementById('defis-sel');
-  if (sel) _defis.medaille = sel.value;
+function defisChangerMedaille(id){
+  defisFermerListe();
+  if (!id || id === _defis.medaille) return;   // même défi : on garde les élèves déjà touchés
+  _defis.medaille = id;
   defisChargerEtats();
   defisDrawGrid();
 }
+// La liste des défis, chacun avec sa description (rappel pour le professeur)
+function defisOuvrirListe(){
+  var win = document.getElementById('defis-win');
+  if (!win || document.getElementById('defis-liste')) return;
+  var p = document.createElement('div');
+  p.id = 'defis-liste';
+  p.className = 'df-liste';
+  p.innerHTML = '<div class="w-hd" style="background:#7B0000;color:#fff;padding:11px 16px;font-weight:900;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px">'
+    +   '<span>🏅 Choisir le défi</span><button class="fb-x" onclick="defisFermerListe()">Retour ✕</button></div>'
+    + '<div class="df-rows">' + MEDAILLES.filter(function(m){ return !m.auto; }).map(function(m){
+        return '<button type="button" class="df-row' + (m.id === _defis.medaille ? ' on' : '') + '" data-med="' + m.id + '" onclick="defisChangerMedaille(\'' + m.id + '\')">'
+          + '<span class="df-ico">' + m.ico + '</span><span class="df-txt"><b>' + esc(m.titre) + '</b><small>' + esc(m.desc) + '</small></span>'
+          + (m.id === _defis.medaille ? '<span class="df-ok">✓</span>' : '') + '</button>';
+      }).join('')
+    + '<div class="df-note">Les médailles automatiques (assiduité, 10 séances…) se débloquent toutes seules : elles ne sont pas dans cette liste.</div></div>';
+  win.appendChild(p);
+  var on = p.querySelector('.df-row.on');
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
+}
+function defisFermerListe(){ var p = document.getElementById('defis-liste'); if (p) p.remove(); }
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') defisFermerListe(); });
 function defisDrawGrid(){
   var grid = document.getElementById('defis-grid');
   if (!grid) return;
   var m = null;
   MEDAILLES.forEach(function(x){ if (x.id === _defis.medaille) m = x; });
-  var desc = document.getElementById('defis-desc');
-  if (desc && m) desc.textContent = m.desc;
+  var choix = document.getElementById('defis-choix');
+  if (choix && m) choix.innerHTML = '<span class="df-ico">' + m.ico + '</span><span class="df-txt"><b>' + esc(m.titre) + '</b><small>' + esc(m.desc) + '</small></span><span class="df-chg">Changer ▾</span>';
   grid.innerHTML = '';
   _defis.list.forEach(function(s){
     var on = !!_defis.sel[s.id];
