@@ -64,6 +64,12 @@ window.CLUB = {
     modo  : "profs@fcm.cyberfun.fr"
   },
 
+  /* ── Aide à la connexion des familles ─────────────────────────────── */
+  /* Adresse qui reçoit les demandes « Un problème pour vous connecter ? »
+     (écran de connexion Élève, et fenêtre affichée quand le code est refusé).
+     Vide = aucune aide proposée. */
+  contactAide : "contact.cyberfun@gmail.com",
+
   /* ── Préfixe technique de stockage local ──────────────────────────── */
   prefixe : "fcm",       // ⚠ NE PAS CHANGER pour un club déjà en service (mêmes raisons)
 
@@ -473,6 +479,34 @@ body.is-viewer .shell{padding-bottom:0}
 .fb-d:hover{background:#FDECEA}
 .fb-ok{background:#E8F5E9;border-color:#1A7E2E;color:#1A5E20}
 .fb-sm{min-height:34px;padding:6px 11px;font-size:12px;border-radius:9px}
+/* Aide à la connexion des familles */
+.aide-ov{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.72);display:flex;padding:12px;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:'Barlow',sans-serif}
+.aide-card{background:#fff;color:#222;border-radius:14px;width:100%;max-width:480px;margin:auto;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.aide-hd{background:var(--red,#7B0000);color:#fff;border-bottom:3px solid var(--gold,#C9A84C);padding:10px 10px 10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;font-size:16px;line-height:1.25}
+.aide-x{flex-shrink:0;min-height:38px;padding:7px 13px;border:none;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.aide-bd{padding:16px 18px 18px}
+.aide-tt{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;letter-spacing:.6px;text-transform:uppercase;color:#7B0000;margin:14px 0 6px}
+.aide-tt:first-child{margin-top:0}
+.aide-ul{margin:0;padding-left:20px;font-size:14.5px;line-height:1.45;color:#333}
+.aide-ul li{margin-bottom:4px}
+.aide-p{font-size:14px;color:#555;line-height:1.45;margin:0 0 10px}
+.aide-ko,.aide-ok{border-radius:10px;padding:11px 13px;font-size:14px;line-height:1.4;margin-bottom:6px}
+.aide-ko{background:#FDECEC;border:1.5px solid #E6A5A5;color:#7A1414}
+.aide-ok{background:#E8F5E9;border:1.5px solid #9CCBA2;color:#14532D}
+.aide-ko b,.aide-ok b{display:block;font-size:15px}
+.aide-ko span,.aide-ok span{display:block;margin-top:2px}
+.aide-bd label{display:block;font-size:12px;font-weight:700;color:#7B0000;text-transform:uppercase;letter-spacing:.5px;margin:0 0 5px}
+.aide-bd label small{font-weight:500;color:#888;text-transform:none;letter-spacing:0;font-size:12px}
+.aide-bd input[type=text],.aide-bd input[type=email],.aide-bd input[type=tel],.aide-bd textarea{width:100%;box-sizing:border-box;border:1.5px solid #CCC;border-radius:8px;padding:12px 13px;font-size:17px;font-family:inherit;color:#222;background:#fff;outline:none;margin-bottom:11px;-webkit-appearance:none}
+.aide-bd textarea{resize:vertical;min-height:62px}
+.aide-bd input:focus,.aide-bd textarea:focus{border-color:#1A7E2E;border-width:2px}
+.aide-err{display:none;color:#B42318;font-size:14px;font-weight:600;margin:0 0 10px;line-height:1.35}
+.aide-btn{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;padding:14px;border:none;border-radius:10px;background:#C9A84C;color:#3A2C00;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:18px;letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
+.aide-btn.sec{background:#fff;border:1.5px solid #C9A84C;color:#7B0000;margin-top:10px}
+.aide-btn:disabled{opacity:.6;cursor:default}
+.aide-alt{font-size:13px;color:#666;text-align:center;margin-top:14px;line-height:1.45}
+.aide-alt a{color:#1f5fa8;font-weight:600;word-break:break-all}
+.aide-lien{display:block;width:100%;background:none;border:none;padding:10px 4px;margin:0 0 6px;font-family:'Barlow',sans-serif;font-size:14.5px;font-weight:600;color:#1f5fa8;text-decoration:underline;cursor:pointer;text-align:center}
 /* Défis : choix du défi avec sa description */
 .df-choix{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-family:inherit;border:1.5px solid var(--gold,#C9A84C);border-radius:10px;padding:9px 12px;background:#fff;cursor:pointer;color:#222;min-height:52px}
 .df-ico{font-size:24px;line-height:1;flex-shrink:0;width:30px;text-align:center}
@@ -707,6 +741,7 @@ body.dark .toast{background:#2c2c2c;color:#fff;border:1px solid #444;border-left
           onkeydown="if(event.key==='Enter')pwLogin()"
         >
         <div style="font-size:12px;color:#999;margin-bottom:8px;line-height:1.45">Le code vous a été communiqué par votre professeur. Vous verrez uniquement votre fiche, en lecture seule.</div>
+        <button type="button" id="aide-lien" class="aide-lien" onclick="openAideConnexion()">Un problème pour vous connecter ?</button>
       </div>
 
       <div id="pw-err" style="color:#e74c3c;font-size:13.5px;margin-bottom:10px;display:none;text-align:center">❌ Mot de passe incorrect</div>
@@ -841,6 +876,7 @@ function applyViewerMode(){
   // Rendre tous les champs en lecture seule
   document.querySelectorAll('input, textarea, select').forEach(function(el){
     if(el.id==='code-input'||el.id==='pw-input') return;
+    if(el.closest && el.closest('#aide-ov')) return;            // formulaire d'aide à la connexion
     if(el.id==='objectifs'||el.id==='carnet-de'||el.id==='carnet-msg') return; // l'élève écrit ici
     el.setAttribute('readonly','readonly');
     el.setAttribute('disabled','disabled');
@@ -989,7 +1025,9 @@ if(checkAuth()){
       var _t=setInterval(function(){ if(typeof viewerLoadByCode==='function'&&typeof GROUPS!=='undefined'){ clearInterval(_t); viewerLoadByCode(_vc, _vm); } },300); }
   }
 }
-else { if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; var el=document.getElementById(r==='eleve'?'code-input':'pw-input'); if(el) try{ el.focus(); }catch(e){} },200); } }
+else {
+  try{ var _re = sessionStorage.getItem(CLUB.prefixe+'_retour_eleve'); if(_re !== null){ sessionStorage.removeItem(CLUB.prefixe+'_retour_eleve'); selectRole('eleve'); var _rei = document.getElementById('email-input'); if(_rei) _rei.value = _re; } }catch(e){}
+  if(window.innerWidth > 900){ setTimeout(function(){ var r=_selectedRole; var el=document.getElementById(r==='eleve'?'code-input':'pw-input'); if(el) try{ el.focus(); }catch(e){} },200); } }
 </script>
 
 <div class="shell">
@@ -4519,6 +4557,129 @@ function _envoyerMailAuto(to, suj, cor){
   }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); });
 }
 
+// ══ Aide à la connexion des familles : la demande part par e-mail au club (CLUB.contactAide) ══
+var _aide = { motif:'', enCours:false };
+var AIDE_MOTIFS = {
+  code:   { t:'code introuvable', d:'Aucune fiche ne porte ce code.' },
+  email:  { t:'l\'adresse e-mail ne correspond pas', d:'L\'adresse saisie n\'est pas celle que le club a enregistrée pour ce code.' },
+  reseau: { t:'la fiche n\'a pas pu être chargée', d:'Vérifiez votre connexion Internet, puis réessayez.' }
+};
+// Ce que la famille a tapé à la connexion (champs de l'écran de connexion, sinon session en cours)
+function _aideSaisie(){
+  var a = {};
+  try{ a = JSON.parse(localStorage.getItem(KAUTH) || '{}'); }catch(e){}
+  if (a.role !== 'eleve') a = {};
+  var ei = document.getElementById('email-input'), ci = document.getElementById('code-input');
+  return { email: (ei && ei.value.trim().toLowerCase()) || a.email || '', code: (ci && ci.value.trim().toUpperCase()) || a.code || '' };
+}
+function closeAideConnexion(){ var o = document.getElementById('aide-ov'); if (o) o.remove(); }
+function openAideConnexion(motif){
+  if (!CLUB.contactAide) return;
+  closeAideConnexion();
+  _aide.motif = AIDE_MOTIFS[motif] ? motif : '';
+  _aide.enCours = false;
+  var s = _aideSaisie(), m = AIDE_MOTIFS[_aide.motif];
+  var ov = document.createElement('div');
+  ov.id = 'aide-ov'; ov.className = 'aide-ov';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Aide à la connexion');
+  ov.innerHTML = '<div class="aide-card">'
+    + '<div class="aide-hd"><span>🆘 Besoin d\'aide pour vous connecter ?</span><button type="button" class="aide-x" onclick="closeAideConnexion()">Fermer ✕</button></div>'
+    + '<div class="aide-bd">'
+    +   (m ? '<div class="aide-ko" id="aide-motif"><b>❌ Connexion impossible : ' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></div>' : '')
+    +   '<div class="aide-tt">À vérifier d\'abord</div>'
+    +   '<ul class="aide-ul"><li>L\'adresse e-mail est celle que vous avez donnée au club à l\'inscription.</li>'
+    +   '<li>Le code est tapé tel que vous l\'avez reçu, avec le tiret (exemple : LEO-7H3K).</li></ul>'
+    +   (m ? '<button type="button" class="aide-btn sec" id="aide-retry" onclick="aideReessayer()">↩ Réessayer</button>' : '')
+    +   '<div class="aide-tt">Toujours bloqué ? Prévenez le club</div>'
+    +   '<div id="aide-form">'
+    +     '<p class="aide-p">Remplissez ces lignes : le club reçoit votre demande par e-mail et vous recontacte.</p>'
+    +     '<label for="aide-nom">Prénom et nom de l\'élève</label><input id="aide-nom" type="text" autocomplete="off" maxlength="80">'
+    +     '<label for="aide-mail">Votre adresse e-mail</label><input id="aide-mail" type="email" autocomplete="email" maxlength="120" value="' + esc(s.email) + '">'
+    +     '<label for="aide-tel">Votre téléphone <small>(facultatif)</small></label><input id="aide-tel" type="tel" autocomplete="tel" maxlength="30">'
+    +     '<label for="aide-msg">Précisions <small>(facultatif)</small></label><textarea id="aide-msg" rows="2" maxlength="600"></textarea>'
+    +     '<input id="aide-site" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">'
+    +     '<div id="aide-err" class="aide-err" role="alert"></div>'
+    +     '<button type="button" class="aide-btn" id="aide-send" onclick="aideEnvoyer()">📨 Envoyer ma demande</button>'
+    +   '</div>'
+    +   '<div id="aide-res" role="status"></div>'
+    +   '<div class="aide-alt">Vous pouvez aussi écrire directement à <a id="aide-mailto" href="mailto:' + esc(CLUB.contactAide) + '" onclick="this.href=_aideMailto()">' + esc(CLUB.contactAide) + '</a></div>'
+    + '</div></div>';
+  document.body.appendChild(ov);
+}
+function aideEchecConnexion(motif){ try{ openAideConnexion(motif); }catch(e){ console.error('aide connexion', e); } }
+// Retour à l'écran de connexion, profil Élève déjà choisi et adresse déjà remplie
+function aideReessayer(){
+  try{ sessionStorage.setItem(CLUB.prefixe + '_retour_eleve', _aideSaisie().email || ''); }catch(e){}
+  logout();
+}
+function _aideVal(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+function _aideTexte(){
+  var s = _aideSaisie(), m = AIDE_MOTIFS[_aide.motif];
+  var nom = _aideVal('aide-nom'), mail = _aideVal('aide-mail'), tel = _aideVal('aide-tel'), msg = _aideVal('aide-msg');
+  var d = new Date();
+  var quand = d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+  return {
+    suj: CLUB.nomCourt + ' — Problème de connexion : ' + (nom || 'élève non précisé'),
+    cor: 'Une famille n\'arrive pas à se connecter à sa fiche de suivi.\n\n'
+      + 'Élève : ' + (nom || '(non précisé)') + '\n'
+      + 'Problème affiché : ' + (m ? m.t : 'non précisé (demande faite depuis l\'écran de connexion)') + '\n'
+      + 'Adresse e-mail saisie à la connexion : ' + (s.email || '(aucune)') + '\n'
+      + 'Code saisi à la connexion : ' + (s.code || '(aucun)') + '\n\n'
+      + 'POUR RECONTACTER LA FAMILLE\n'
+      + '• E-mail : ' + (mail || '(non donné)') + '\n'
+      + '• Téléphone : ' + (tel || '(non donné)') + '\n'
+      + (msg ? '\nPrécisions de la famille :\n' + msg + '\n' : '')
+      + '\nDemande envoyée le ' + quand + ' depuis la fiche de suivi ' + CLUB.nomCourt + '.'
+  };
+}
+function _aideMailto(){
+  var t = _aideTexte();
+  return 'mailto:' + encodeURIComponent(CLUB.contactAide) + '?subject=' + encodeURIComponent(t.suj) + '&body=' + encodeURIComponent(t.cor);
+}
+function _aideSecours(texte){
+  var res = document.getElementById('aide-res');
+  if (res) res.innerHTML = '<div class="aide-ko"><b>⚠️ ' + esc(texte) + '</b><span>Envoyez-la depuis votre messagerie : le message est déjà rédigé.</span></div>'
+    + '<a class="aide-btn" id="aide-secours" href="' + esc(_aideMailto()) + '">✉️ Ouvrir ma messagerie</a>';
+}
+function aideEnvoyer(){
+  if (_aide.enCours) return;
+  var err = document.getElementById('aide-err'), btn = document.getElementById('aide-send'), res = document.getElementById('aide-res');
+  var nom = _aideVal('aide-nom'), mail = _aideVal('aide-mail'), tel = _aideVal('aide-tel');
+  var mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail), telOk = tel.replace(/\D/g, '').length >= 8;
+  var dire = function(t){ if (err){ err.textContent = t; err.style.display = t ? 'block' : 'none'; } };
+  if (res) res.innerHTML = '';
+  if (nom.length < 3){ dire('Indiquez le prénom et le nom de l\'élève.'); var n = document.getElementById('aide-nom'); if (n) n.focus(); return; }
+  if (mail && !mailOk){ dire('Cette adresse e-mail semble incomplète.'); return; }
+  if (!mailOk && !telOk){ dire('Indiquez une adresse e-mail ou un téléphone pour que le club puisse vous répondre.'); return; }
+  dire('');
+  var fini = function(){
+    var f = document.getElementById('aide-form'); if (f) f.style.display = 'none';
+    if (res) res.innerHTML = '<div class="aide-ok" id="aide-okmsg"><b>✅ Demande envoyée au club</b><span>Vous serez recontacté rapidement, à l\'adresse ou au numéro indiqué.</span></div>';
+  };
+  if (_aideVal('aide-site')){ fini(); return; }               // champ piège rempli = robot
+  // garde-fou : pas plus de 3 demandes par demi-heure depuis le même appareil
+  var cle = CLUB.prefixe + '_aide_envois', hist = [];
+  try{ hist = JSON.parse(localStorage.getItem(cle) || '[]').filter(function(t){ return Date.now() - t < 30 * 60 * 1000; }); }catch(e){ hist = []; }
+  if (hist.length >= 3){ dire('Vos demandes sont bien parties : le club vous répond dès que possible.'); return; }
+  if (typeof _emailjsPret !== 'function' || !_emailjsPret()){ _aideSecours('La demande ne peut pas partir automatiquement.'); return; }
+  var t = _aideTexte();
+  _aide.enCours = true;
+  if (btn){ btn.disabled = true; btn.textContent = 'Envoi en cours…'; }
+  _envoyerMailAuto(CLUB.contactAide, t.suj, t.cor).then(function(){
+    hist.push(Date.now());
+    try{ localStorage.setItem(cle, JSON.stringify(hist)); }catch(e){}
+    fini();
+  }).catch(function(e){
+    console.error('aide connexion', e);
+    _aideSecours('L\'envoi automatique n\'a pas abouti.');
+  }).then(function(){
+    _aide.enCours = false;
+    if (btn){ btn.disabled = false; btn.textContent = '📨 Envoyer ma demande'; }
+  });
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeAideConnexion(); });
+(function(){ var l = document.getElementById('aide-lien'); if (l && !CLUB.contactAide) l.style.display = 'none'; })();
+
 // Fenêtre après intégration : code en grand + message de bienvenue prêt à partir
 function _preinsBienvenue(fields, gid, code){
   var suj = 'Bienvenue au Club FCM — votre accès famille';
@@ -5884,6 +6045,7 @@ async function viewerLoadByCode(code, email){
   var echecEmail = function(){
     setSinf('❌ E-mail et code ne correspondent pas','bad');
     toast('L\'adresse e-mail saisie ne correspond pas à celle enregistrée sur la fiche. Vérifiez, ou rapprochez-vous de votre professeur.');
+    aideEchecConnexion('email');
   };
   if(!db){
     // Sans Firebase : chercher en local dans tous les groupes
@@ -5899,6 +6061,7 @@ async function viewerLoadByCode(code, email){
     }
     setSinf('❌ Code introuvable','bad');
     toast('Code introuvable. Vérifiez auprès de votre professeur.');
+    aideEchecConnexion('code');
     return;
   }
   // Avec Firebase : parcourir chaque collection de groupe
@@ -5937,9 +6100,11 @@ async function viewerLoadByCode(code, email){
     }
     setSinf('❌ Code introuvable','bad');
     toast('Code introuvable. Vérifiez auprès de votre professeur.');
+    aideEchecConnexion('code');
   }catch(e){
     console.error('viewerLoadByCode',e);
     setSinf('Erreur de connexion','bad');
+    aideEchecConnexion('reseau');
   }
 }
 
